@@ -1,0 +1,6 @@
+{
+  // Type check for backend, shared code and tests only (no React types needed).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM"] },
+  "include": ["src/server", "src/shared", "tests/unit", "tests/integration", "scripts/*.ts"]
+}

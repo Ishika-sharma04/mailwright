@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/*.db
+data/*.db-*
+.env
+test-results/
+tests/e2e/screenshots/
+*.log

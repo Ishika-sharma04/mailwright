@@ -1,0 +1,43 @@
+{
+  "name": "ai-email-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered personalized email campaigns with full human review and approval. Runs locally with Node.js 22.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build-client.mjs",
+    "start": "node scripts/build-client.mjs && node --disable-warning=ExperimentalWarning --import tsx src/server/index.ts",
+    "start:prod": "node --disable-warning=ExperimentalWarning --import tsx src/server/index.ts",
+    "worker": "node --disable-warning=ExperimentalWarning --import tsx src/server/worker-main.ts",
+    "db:migrate": "node --disable-warning=ExperimentalWarning --import tsx scripts/migrate.ts",
+    "db:seed": "node --disable-warning=ExperimentalWarning --import tsx scripts/seed-demo.ts",
+    "db:seed:admin": "node --disable-warning=ExperimentalWarning --import tsx scripts/seed-admin-demo.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
+    "test:integration": "node --disable-warning=ExperimentalWarning --import tsx --test --test-concurrency=1 --test-reporter=spec \"tests/integration/**/*.test.ts\"",
+    "test:e2e": "node scripts/build-client.mjs && node --disable-warning=ExperimentalWarning --import tsx --test --test-concurrency=1 --test-reporter=spec \"tests/e2e/**/*.test.ts\"",
+    "test:all": "npm run test && npm run test:e2e"
+  },
+  "dependencies": {
+    "dompurify": "^3.4.14",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "^5.7.0",
+    "tsx": "^4.23.12",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.2",
+    "playwright": "1.56.0",
+    "typescript": "^5.9.0 || ^6.0.0"
+  }
+}

@@ -1,0 +1,10 @@
+# Keep secrets, local data and heavy folders out of the Docker image.
+node_modules
+dist
+data
+.env
+.env.*
+!.env.example
+tests/e2e/screenshots
+*.zip
+.git

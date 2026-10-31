@@ -1,0 +1,4 @@
+email,first_name,company
+always.bounces@bounce.test,Bea,Bounce Inc
+temporary.problem@fail-temp.test,Tim,Temp Ltd
+first.try.fails@flaky.test,Fay,Flaky Co
