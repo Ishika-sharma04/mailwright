@@ -155,7 +155,10 @@ async function open(opts: SmtpOptions): Promise<Connection> {
   const implicitTls = opts.secure ?? opts.port === 465;
   const servername = opts.servername ?? opts.host;
   const socket = await new Promise<net.Socket>((resolve, reject) => {
-    const onError = (err: Error) => reject(new SmtpError(`Could not connect to ${opts.host}:${opts.port} — ${err.message}`, "connect", null));
+    // When every address fails, Node raises an AggregateError whose message is empty; use the inner error / code instead.
+    const reason = (err: Error & { code?: string; errors?: (Error & { code?: string })[] }) =>
+      err.message || err.errors?.map((e) => e.code || e.message).join(", ") || err.code || "connection failed";
+    const onError = (err: Error) => reject(new SmtpError(`Could not connect to ${opts.host}:${opts.port} — ${reason(err)}`, "connect", null));
     const s = implicitTls
       ? tls.connect({ host: opts.host, port: opts.port, servername, ca: opts.ca, minVersion: "TLSv1.2" }, () => resolve(s))
       : net.connect({ host: opts.host, port: opts.port }, () => resolve(s));

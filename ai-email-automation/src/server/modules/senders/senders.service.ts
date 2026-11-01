@@ -244,7 +244,13 @@ function friendlySmtpError(err: unknown, isGoogle: boolean): string {
         `(Gmail said: ${reply})`
       );
     }
-    if (err.stage === "connect" || err.code === null) return `Could not reach the mail server (${err.message}). Check your internet connection or firewall.`;
+    if (err.stage === "connect" || err.code === null) {
+      return (
+        `Could not reach the mail server (${err.message}). The server running Mailwright cannot open a connection to it. ` +
+        "Some hosts block outgoing mail ports — for example Render's free plan blocks ports 465 and 587. " +
+        "Use a paid instance, or connect Gmail with \"Continue with Google\" instead, which sends over the normal web port."
+      );
+    }
     return `The mail server refused the connection: ${err.message}`;
   }
   return "Could not check the app password. Please try again.";
