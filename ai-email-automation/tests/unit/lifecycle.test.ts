@@ -52,6 +52,13 @@ describe("sending window", () => {
     // 2026-11-01 is the DST change day in New York (UTC-4 → UTC-5): 09:00 local = 14:00 UTC
     assert.equal(nextAllowedTime(new Date("2026-11-01T11:00:00Z"), ny).toISOString(), "2026-11-01T14:00:00.000Z");
   });
+  it("finds windows shorter than the 15-minute search step", () => {
+    const short = { timezone: "Asia/Kolkata", sendDays: [1], windowStart: "12:35", windowEnd: "12:40" };
+    // Monday 00:28 IST → Monday 12:35 IST the same day.
+    assert.equal(nextAllowedTime(new Date("2026-11-01T18:58:00Z"), short).toISOString(), "2026-11-02T07:05:00.000Z");
+    const oneMinute = { ...short, windowStart: "12:37", windowEnd: "12:38" };
+    assert.equal(nextAllowedTime(new Date("2026-11-01T18:58:00Z"), oneMinute).toISOString(), "2026-11-02T07:07:00.000Z");
+  });
   it("rejects an empty window", () => {
     assert.throws(() => nextAllowedTime(new Date(), { ...w, sendDays: [] }));
     assert.throws(() => nextAllowedTime(new Date(), { ...w, windowStart: "10:00", windowEnd: "09:00" }));

@@ -52,9 +52,12 @@ export function nextAllowedTime(from: Date, w: SendWindow): Date {
     throw new Error("The sending window is empty: choose at least one day and an end time after the start time.");
   }
   if (isWithinWindow(from, w)) return from;
-  const STEP = 15 * 60 * 1000;
+  // The jump must not be longer than the window itself, or a short window
+  // (e.g. 12:35–12:40) could be stepped over entirely.
+  const stepMinutes = Math.min(15, toMinutes(w.windowEnd) - toMinutes(w.windowStart));
+  const STEP = stepMinutes * 60 * 1000;
   let t = new Date(Math.ceil(from.getTime() / 60000) * 60000);
-  for (let i = 0; i < 8 * 24 * 4 + 4; i++) {
+  for (let i = 0; i < Math.ceil((8 * 24 * 60) / stepMinutes) + 4; i++) {
     const next = new Date(t.getTime() + STEP);
     if (isWithinWindow(next, w)) {
       // Refine: find the first allowed minute between t and next.
