@@ -68,6 +68,16 @@ const ConfigSchema = z.object({
    * Nobody else can ever become admin. Empty = no admin dashboard at all.
    */
   ADMIN_EMAIL: z.union([z.literal(""), z.string().trim().email("ADMIN_EMAIL must be a single email address")]).default(""),
+  /**
+   * Optional: create the ADMIN_EMAIL account at startup with this password if it
+   * does not exist yet (never changes an existing password). Useful on hosts whose
+   * disk is wiped on restart, such as Render's free plan.
+   */
+  ADMIN_PASSWORD: z.union([z.literal(""), z.string().min(8, "ADMIN_PASSWORD must be at least 8 characters")]).default(""),
+  ADMIN_NAME: z.string().trim().max(100).default(""),
+  /** Optional: connect this Apps Script sender to the admin account at startup (see README → Gmail via Apps Script). */
+  APPS_SCRIPT_URL: z.string().trim().default(""),
+  APPS_SCRIPT_KEY: z.string().trim().default(""),
   /** Set to true only when running behind your own reverse proxy (see README → Making it live). */
   TRUST_PROXY: boolish.default("false"),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(2000),

@@ -18,6 +18,9 @@ import { AppsScriptConnectSchema, connectAppsScript, getSenderRecord, listSender
 import { runWorkerOnce } from "../../src/server/modules/queue/worker";
 import { appsScriptSource } from "../../src/shared/apps-script";
 import { freshDatabase, jobStatuses, makeUser, queuedCampaign } from "../helpers/fixtures";
+import { config } from "../../src/server/config";
+import { ensureConfiguredAccount } from "../../src/server/bootstrap";
+import { authenticate } from "../../src/server/modules/auth/auth.service";
 
 const URL_ = "https://script.google.com/macros/s/AKfycbx_fake_deployment_id_1234567890/exec";
 const KEY = "0123456789abcdef0123456789abcdef";
@@ -123,6 +126,25 @@ describe("Gmail via Apps Script sender", () => {
       checked: true, replied: true, messageId: "r1", receivedAt: "2026-11-01T10:00:00.000Z",
     });
     assert.deepEqual(await appsScriptProvider.checkReply!(account, { from: "bo@example.com", since: "2026-11-01T00:00:00.000Z" }), { checked: true, replied: false });
+  });
+
+  it("recreates the admin account and its sender from .env after the database is wiped", async () => {
+    Object.assign(config, { adminEmail: "boss@gmail.com", ADMIN_PASSWORD: "boss-password-1", ADMIN_NAME: "Boss", APPS_SCRIPT_URL: URL_, APPS_SCRIPT_KEY: KEY });
+    try {
+      await ensureConfiguredAccount();
+      await ensureConfiguredAccount(); // second start: nothing duplicated
+      const user = await authenticate({ email: "boss@gmail.com", password: "boss-password-1" });
+      assert.equal(user.role, "admin");
+      const senders = listSenders(user.id).filter((x) => x.provider === "apps_script");
+      assert.equal(senders.length, 1);
+      assert.equal(senders[0].isDefault, true);
+      // An existing account keeps its own password.
+      Object.assign(config, { ADMIN_PASSWORD: "a-different-password" });
+      await ensureConfiguredAccount();
+      await authenticate({ email: "boss@gmail.com", password: "boss-password-1" });
+    } finally {
+      Object.assign(config, { adminEmail: null, ADMIN_PASSWORD: "", ADMIN_NAME: "", APPS_SCRIPT_URL: "", APPS_SCRIPT_KEY: "" });
+    }
   });
 
   it("the script shown to users carries the key and answers every action", () => {
