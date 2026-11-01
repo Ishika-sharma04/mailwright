@@ -237,5 +237,9 @@ export async function smtpSend(opts: SmtpOptions, envelope: { from: string; to: 
   }
 }
 
-/** Gmail shows app passwords as "abcd efgh ijkl mnop"; people paste them with spaces. */
-export const normaliseAppPassword = (p: string) => p.replace(/\s+/g, "");
+/**
+ * Gmail shows app passwords as "abcd efgh ijkl mnop"; people paste them with spaces.
+ * Copying from Google's dialog can also bring invisible characters along
+ * (zero-width spaces, word joiners, BOM), which \s does not match.
+ */
+export const normaliseAppPassword = (p: string) => p.replace(/[\s​-‍⁠﻿]+/g, "");

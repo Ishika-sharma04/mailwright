@@ -19,6 +19,7 @@ import { getProvider, PROVIDERS } from "../../email/providers";
 import type { ProviderId, SenderAccountRecord } from "../../email/provider";
 import type { OAuthResult } from "../../email/oauth";
 import { audit } from "../audit/audit.service";
+import { logger } from "../../lib/logger";
 
 interface SenderRow {
   id: string;
@@ -191,7 +192,7 @@ export async function connectSmtp(userId: string, input: z.infer<typeof SmtpConn
   const pass = normaliseAppPassword(input.appPassword);
   const isGoogle = host === "smtp.gmail.com";
   if (isGoogle && !/^[a-z]{16}$/i.test(pass)) {
-    throw badRequest("A Gmail app password is 16 letters (Google shows it as four groups of four). It is not your normal Gmail password.");
+    throw badRequest(`A Gmail app password is 16 letters (Google shows it as four groups of four). What you pasted is ${pass.length} characters${/[^a-z]/i.test(pass) ? " and contains characters other than letters" : ""}. It is not your normal Gmail password.`);
   }
   const draft: SenderAccountRecord = {
     id: "", userId, provider: "smtp", email: input.email, displayName: input.displayName, status: "connected", capabilities: ["send"],
@@ -200,6 +201,8 @@ export async function connectSmtp(userId: string, input: z.infer<typeof SmtpConn
   try {
     await smtpVerify({ ...smtpOptionsFor(draft), timeoutMs: 20_000 });
   } catch (err) {
+    // Log the server's reply (never the password) so failed sign-ins can be diagnosed from the console.
+    logger.warn("App password check failed", { email: input.email, host, port, stage: (err as SmtpError).stage, reply: (err as Error).message });
     throw badRequest(friendlySmtpError(err, isGoogle));
   }
   const ts = nowIso();
@@ -226,9 +229,20 @@ export async function connectSmtp(userId: string, input: z.infer<typeof SmtpConn
 function friendlySmtpError(err: unknown, isGoogle: boolean): string {
   if (err instanceof SmtpError) {
     if (err.stage === "auth") {
-      return isGoogle
-        ? "Gmail did not accept this app password. Check that 2-Step Verification is on, that you copied the newest app password, and that the email address is the same account."
-        : "The mail server did not accept the email address and app password.";
+      // Keep Google's own reply (e.g. "535 5.7.8 Username and Password not accepted") so the reason is visible.
+      const reply = err.message.replace(/\s+/g, " ").trim();
+      if (!isGoogle) return `The mail server did not accept the email address and app password. Server reply: ${reply}`;
+      if (/5\.7\.9|application-specific password required/i.test(reply)) {
+        return `Gmail needs an app password here, not your normal Gmail password. Create one at myaccount.google.com/apppasswords. (Gmail said: ${reply})`;
+      }
+      if (/5\.7\.14|web browser|WebLoginRequired/i.test(reply)) {
+        return `Google blocked this sign-in for security. Sign in to Gmail in your browser, confirm any "Was this you?" prompt, then try again. (Gmail said: ${reply})`;
+      }
+      return (
+        "Gmail did not accept this app password. Check that: the email address is exactly the Google account you created the app password in; " +
+        "2-Step Verification is still on; you copied the newest app password (making a new one or changing your Google password cancels older ones). " +
+        `(Gmail said: ${reply})`
+      );
     }
     if (err.stage === "connect" || err.code === null) return `Could not reach the mail server (${err.message}). Check your internet connection or firewall.`;
     return `The mail server refused the connection: ${err.message}`;

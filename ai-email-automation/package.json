@@ -16,6 +16,7 @@
     "db:migrate": "node --disable-warning=ExperimentalWarning --import tsx scripts/migrate.ts",
     "db:seed": "node --disable-warning=ExperimentalWarning --import tsx scripts/seed-demo.ts",
     "db:seed:admin": "node --disable-warning=ExperimentalWarning --import tsx scripts/seed-admin-demo.ts",
+    "smtp:test": "node --disable-warning=ExperimentalWarning --import tsx scripts/test-smtp.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "test": "npm run test:unit && npm run test:integration",
