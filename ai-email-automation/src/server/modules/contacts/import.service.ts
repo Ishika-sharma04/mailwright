@@ -23,6 +23,7 @@ import { newId, nowIso } from "../../lib/ids";
 import { parseCsv } from "../../../shared/csv";
 import { emailFormatError, normalizeEmail, splitPastedEmails } from "../../../shared/email-validation";
 import { CONTACT_FIELDS } from "../../../shared/constants";
+import { nameFromEmail } from "../../../shared/name-from-email";
 import { audit } from "../audit/audit.service";
 import { addContactsToList, CUSTOM_FIELD_KEY, getListRow, setContactTags } from "./contacts.service";
 
@@ -143,7 +144,8 @@ export function validateRows(userId: string, rows: ImportRow[]): { rows: Validat
   const existing = new Set(many<{ e: string }>("SELECT email_normalized AS e FROM contacts WHERE user_id = ?", [userId]).map((r) => r.e));
   const suppressed = new Set(many<{ e: string }>("SELECT email_normalized AS e FROM suppressions WHERE user_id = ?", [userId]).map((r) => r.e));
   const seen = new Map<string, number>();
-  const out: ValidatedRow[] = rows.map((data, i) => {
+  const out: ValidatedRow[] = rows.map((input, i) => {
+    let data = input;
     const errors: string[] = [];
     const warnings: string[] = [];
     let status: RowStatus = "valid";
@@ -164,6 +166,11 @@ export function validateRows(userId: string, rows: ImportRow[]): { rows: Validat
         }
       }
       if (suppressed.has(n)) warnings.push("This address is on your suppression list and will not be emailed.");
+    }
+    // New contact without a name: take it from the address (never overwrites a stored contact's name).
+    if (status === "valid" && !data.first_name.trim() && !data.last_name.trim()) {
+      const guess = nameFromEmail(data.email);
+      data = { ...data, first_name: guess.firstName, last_name: guess.lastName };
     }
     if (!data.first_name.trim()) warnings.push("Missing first name — emails will use a neutral greeting.");
     if (!data.company.trim()) warnings.push("Missing company.");

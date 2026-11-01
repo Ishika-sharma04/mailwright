@@ -16,6 +16,7 @@ import { conflict, notFound, validationError } from "../../lib/errors";
 import { newId, nowIso } from "../../lib/ids";
 import { emailFormatError, normalizeEmail } from "../../../shared/email-validation";
 import { toCsv } from "../../../shared/csv";
+import { nameFromEmail } from "../../../shared/name-from-email";
 import { audit } from "../audit/audit.service";
 
 // Helper for optional text fields: trimmed, length-limited, empty string when missing.
@@ -243,6 +244,11 @@ export function createContact(userId: string, input: ContactInput, source: "manu
   const normalized = normalizeEmail(input.email);
   if (one("SELECT id FROM contacts WHERE user_id = ? AND email_normalized = ?", [userId, normalized])) {
     throw conflict(`A contact with the email ${input.email} already exists.`);
+  }
+  // No name given (e.g. added by email only): take it from the address, rahul.sharma@… → Rahul Sharma.
+  if (!input.first_name.trim() && !input.last_name.trim()) {
+    const guess = nameFromEmail(input.email);
+    input = { ...input, first_name: guess.firstName, last_name: guess.lastName };
   }
   const id = newId();
   const ts = nowIso();

@@ -142,7 +142,7 @@ export function Senders() {
               hint={isGmail ? "16 letters from Google. Spaces are fine." : undefined}
               value={form.appPassword} onChange={(e) => setForm({ ...form, appPassword: e.target.value })}
             />
-            <TextField label="Your name (shown to recipients)" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+            <p className="small muted">Recipients see your account name: <b>{user?.name || "—"}</b>. Change it in Settings.</p>
             {needsServer && (
               <div className="grid-2" style={{ gap: 12 }}>
                 <TextField label="Mail server" placeholder="smtp.gmail.com" hint="Google Workspace: smtp.gmail.com" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} />
@@ -244,7 +244,7 @@ function AppsScriptConnect({ defaultName, onConnected }: { defaultName: string; 
           <textarea className="input" readOnly rows={6} value={code} aria-label="Apps Script code" style={{ fontFamily: "var(--mono)", fontSize: "0.8rem" }} onFocus={(e) => e.currentTarget.select()} />
         </div>
         <TextField label="Web app URL" required placeholder="https://script.google.com/macros/s/…/exec" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-        <TextField label="Your name (shown to recipients)" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+        <p className="small muted">Recipients see your account name: <b>{defaultName || "—"}</b>. Change it in Settings.</p>
         {error && <Callout tone="err">{error}</Callout>}
         <div><Button type="submit" variant="primary" loading={busy}>{busy ? "Checking…" : "Connect"}</Button></div>
       </form>

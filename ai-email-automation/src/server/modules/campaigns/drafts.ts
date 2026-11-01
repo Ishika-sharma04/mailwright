@@ -70,7 +70,8 @@ export function generationContext(userId: string, campaign: CampaignRow, config:
     userId,
     campaign,
     config,
-    senderName: sender?.display_name || user?.name || "",
+    // The name the user signed up with; the sender account's display name is only a fallback.
+    senderName: user?.name || sender?.display_name || "",
     hasPostalAddress: Boolean(settings?.postal_address.trim()),
   };
 }

@@ -253,8 +253,10 @@ export async function processJob(job: JobRow): Promise<string> {
 
   const provider = getProvider(sender.provider);
   const email = buildOutgoing(job, ctx.contact_id, ctx.email, ctx.subject, ctx.body);
+  // Recipients see the name the user signed up with, the same name that signs the email ({{sender_name}}).
+  const userName = one<{ name: string }>("SELECT name FROM users WHERE id = ?", [job.user_id])?.name.trim();
   try {
-    const result = await provider.send(sender, email);
+    const result = await provider.send(userName ? { ...sender, displayName: userName } : sender, email);
     const sentAt = now();
     const recorded = tx(() => {
       const ok = finish(job.id, {

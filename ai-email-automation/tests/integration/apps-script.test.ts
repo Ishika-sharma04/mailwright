@@ -93,7 +93,7 @@ describe("Gmail via Apps Script sender", () => {
     assert.deepEqual(jobStatuses(campaign.id).sort(), ["failed", "sent"]);
     assert.equal(one<{ is_simulated: number }>("SELECT is_simulated FROM email_jobs WHERE campaign_id = ? AND status = 'sent'", [campaign.id])!.is_simulated, 0);
     const msg = fake.state.sent.find((m) => m.to === "ana@example.com")!;
-    assert.match(msg.mime, /^From: Me <me@gmail\.com>/m);
+    assert.match(msg.mime, /^From: Test User <me@gmail\.com>/m, "recipients see the account name, not the sender's display name");
     assert.match(msg.mime, /List-Unsubscribe: </);
     assert.ok(msg.idempotencyKey, "idempotency key passed so the script can drop repeats");
     assert.ok(one("SELECT 1 FROM suppressions WHERE email_normalized = 'nobody@example.com' AND reason = 'bounced'"), "bounced address suppressed");
