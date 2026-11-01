@@ -145,6 +145,16 @@ Limits of this method: it can't read the inbox, so **follow-ups that must stop w
 
 > The SMTP client is tested against a local test mail server (TLS, STARTTLS, both login methods, wrong password, unknown recipient, dropped connection). It could not be tried against the real smtp.gmail.com from the build environment (no internet there), so do one test send to yourself first.
 
+### Gmail via Apps Script — when mail ports are blocked (e.g. Render free plan)
+Some hosts block outgoing mail ports 465/587 (Render's free plan has done so since September 2025), so the app password shows *Could not reach the mail server*. This route needs no Google Cloud project, card or UPI — only the Gmail account:
+
+1. **Sender accounts → Or connect Gmail with Apps Script → Copy script.** The script already contains a secret key made for you.
+2. Open <https://script.google.com> (signed in to that Gmail) → new project → paste → **Save**. Optional but recommended: **Services (+) → Gmail API → Add**, so the exact message (with `List-Unsubscribe` headers) is sent.
+3. **Deploy → New deployment → Web app**, Execute as **Me**, Who has access **Anyone** → **Deploy** → allow access (on "Google hasn't verified this app": *Advanced → Go to …*, it is your own script).
+4. Paste the **Web app URL** (ends in `/exec`) → **Connect**.
+
+The server calls the script before saving, uses the Gmail address the script runs as, and stores the link and key encrypted. Emails appear in your Gmail *Sent* folder; replies are detected, so follow-up stop rules work. Limit: about **100 emails per day** for a personal Gmail (the sender's daily limit defaults to 90). If you edit the script later, use **Deploy → Manage deployments → Edit → New version** so the link stays the same. Code: [`src/shared/apps-script.ts`](src/shared/apps-script.ts) (the script) and [`src/server/email/apps-script-provider.ts`](src/server/email/apps-script-provider.ts).
+
 ### Gmail via Google sign-in (OAuth) — optional, for reply detection
 ### Gmail (Google Workspace / Gmail)
 1. Google Cloud Console → enable the **Gmail API**.

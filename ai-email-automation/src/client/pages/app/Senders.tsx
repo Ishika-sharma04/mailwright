@@ -6,18 +6,22 @@
  * check the app password BEFORE saving it, stores it encrypted, and never sends
  * it back to the browser (see server/modules/senders/senders.service.ts → connectSmtp).
  *
+ * Where mail ports are blocked (e.g. Render free plan), Gmail can instead be
+ * connected through an Apps Script the user deploys (AppsScriptConnect below).
+ *
  * Kept deliberately simple for everyday users: one form, a short how-to, and the
  * list of connected addresses. Developer options (OAuth apps, Resend, extra test
  * senders) only appear when the server has them configured, or for the admin.
  */
 import { useEffect, useState, type FormEvent } from "react";
-import { LuCircleCheck, LuMail, LuTrash2 } from "react-icons/lu";
+import { LuCircleCheck, LuCopy, LuMail, LuTrash2 } from "react-icons/lu";
 import { Badge, Button, Callout, ErrorState, PageHead, SimulatedBadge, Skeleton, TextField, useConfirm, useToast } from "../../components/ui";
 import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { navigate, useRoute } from "../../lib/router";
 import { useAsync } from "../../lib/useAsync";
 import type { ProviderInfo, Sender } from "../../lib/types";
+import { appsScriptSource } from "../../../shared/apps-script";
 
 // Mail servers we know, so most people never see the server fields (mirrors SMTP_PRESETS on the server).
 const KNOWN_DOMAINS = ["gmail.com", "googlemail.com", "yahoo.com", "zoho.com", "icloud.com", "me.com"];
@@ -150,6 +154,8 @@ export function Senders() {
           </form>
         </section>
 
+        <AppsScriptConnect defaultName={user?.name ?? ""} onConnected={() => data.reload(true)} />
+
         {/* Only shown when the server has these set up (the admin configures them in .env). */}
         {oauth.length > 0 && (
           <section className="panel panel-pad stack" style={{ gap: 10 }}>
@@ -161,5 +167,87 @@ export function Senders() {
         )}
       </div>
     </>
+  );
+}
+
+/** A random secret shared by the script and the server, kept in this browser so a reload does not change it. */
+function scriptKey(): string {
+  try {
+    const saved = localStorage.getItem("mailwright.appsScriptKey");
+    if (saved) return saved;
+  } catch { /* storage blocked: a new key per visit is fine */ }
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+  try { localStorage.setItem("mailwright.appsScriptKey", key); } catch { /* ignore */ }
+  return key;
+}
+
+/**
+ * Gmail through Google Apps Script — for servers that cannot reach smtp.gmail.com
+ * (Render's free plan blocks ports 465/587). The user pastes a script into their
+ * own Google account and gives us the web-app link; the server calls the script
+ * to check it before saving (see senders.service.ts → connectAppsScript).
+ */
+function AppsScriptConnect({ defaultName, onConnected }: { defaultName: string; onConnected: () => void }) {
+  const toast = useToast();
+  const [key] = useState(scriptKey);
+  const [form, setForm] = useState({ url: "", displayName: defaultName });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const code = appsScriptSource(key);
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); toast("Script copied."); } catch { toast("Select the script and copy it with Ctrl+C.", "err"); }
+  };
+
+  async function connect(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await api.post("/api/senders/apps-script", { url: form.url, key, displayName: form.displayName });
+      toast("Connected. Your campaigns will now send from your Gmail.");
+      setForm({ ...form, url: "" });
+      onConnected();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel panel-pad connect-card">
+      <div>
+        <h2>Or connect Gmail with Apps Script</h2>
+        <p className="muted" style={{ marginTop: 6 }}>
+          Use this if the app password shows <b>"Could not reach the mail server"</b> — some hosts block mail ports. Free, no Google Cloud account or card needed. Gmail allows about <b>100 emails a day</b> this way.
+        </p>
+        <details className="howto" open>
+          <summary>How to set it up (5 minutes)</summary>
+          <ol>
+            <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer">script.google.com</a> signed in to the Gmail you want to send from. A new project opens.</li>
+            <li>Delete what is in the editor, click <b>Copy script</b> below, paste it, and click <b>Save</b>.</li>
+            <li>Optional, recommended: <b>Services (+)</b> → <b>Gmail API</b> → <b>Add</b> (keeps the unsubscribe header).</li>
+            <li><b>Deploy → New deployment</b> → gear icon → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click <b>Deploy</b>.</li>
+            <li>Allow access. If Google says <i>"Google hasn't verified this app"</i>, click <b>Advanced → Go to … (unsafe)</b> — it is your own script.</li>
+            <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it here.</li>
+          </ol>
+          <p className="small muted">The script contains a secret key made for you, so only Mailwright can use it. Don't share the script or the link.</p>
+        </details>
+      </div>
+      <form className="stack" onSubmit={connect} style={{ gap: 12 }}>
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <b>Script</b>
+            <Button type="button" size="sm" icon={<LuCopy />} onClick={copy}>Copy script</Button>
+          </div>
+          <textarea className="input" readOnly rows={6} value={code} aria-label="Apps Script code" style={{ fontFamily: "var(--mono)", fontSize: "0.8rem" }} onFocus={(e) => e.currentTarget.select()} />
+        </div>
+        <TextField label="Web app URL" required placeholder="https://script.google.com/macros/s/…/exec" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+        <TextField label="Your name (shown to recipients)" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+        {error && <Callout tone="err">{error}</Callout>}
+        <div><Button type="submit" variant="primary" loading={busy}>{busy ? "Checking…" : "Connect"}</Button></div>
+      </form>
+    </section>
   );
 }

@@ -20,6 +20,9 @@ import type { ProviderId, SenderAccountRecord } from "../../email/provider";
 import type { OAuthResult } from "../../email/oauth";
 import { audit } from "../audit/audit.service";
 import { logger } from "../../lib/logger";
+import { NetworkFailure } from "../../lib/http-client";
+import { callAppsScript } from "../../email/apps-script-provider";
+import { APPS_SCRIPT_URL_PATTERN } from "../../../shared/apps-script";
 
 interface SenderRow {
   id: string;
@@ -119,7 +122,7 @@ export function providerOverview() {
     simulated: p.simulated,
     configured: p.isConfigured(),
     supportsReplyDetection: p.supportsReplyDetection,
-    connectMethod: p.id === "mock" ? "instant" : p.id === "resend" ? "api_key_env" : p.id === "smtp" ? "app_password" : "oauth",
+    connectMethod: p.id === "mock" ? "instant" : p.id === "resend" ? "api_key_env" : p.id === "smtp" ? "app_password" : p.id === "apps_script" ? "apps_script" : "oauth",
     setupHint: p.setupHint,
   }));
 }
@@ -254,6 +257,54 @@ function friendlySmtpError(err: unknown, isGoogle: boolean): string {
     return `The mail server refused the connection: ${err.message}`;
   }
   return "Could not check the app password. Please try again.";
+}
+
+// --------------------------------------------------------- apps script ---
+
+export const AppsScriptConnectSchema = z.object({
+  url: z.string().trim().regex(APPS_SCRIPT_URL_PATTERN, "Paste the Web app link from Apps Script — it starts with https://script.google.com/macros/s/ and ends with /exec."),
+  key: z.string().trim().min(24, "The secret key is too short.").max(200),
+  displayName: z.string().trim().max(100).default(""),
+});
+
+/**
+ * Connect Gmail through the user's own Apps Script web app. The script is called
+ * BEFORE anything is saved: it must accept the key and tell us which Gmail
+ * account it runs as — that address becomes the sender address.
+ */
+export async function connectAppsScript(userId: string, input: z.infer<typeof AppsScriptConnectSchema>) {
+  const cred = { url: input.url, key: input.key };
+  let reply;
+  try {
+    reply = await callAppsScript(cred, { action: "verify" }, 30_000);
+  } catch (err) {
+    logger.warn("Apps Script check failed", { message: (err as Error).message });
+    throw badRequest(err instanceof NetworkFailure ? `Could not reach the Apps Script (${err.message}).` : (err as Error).message);
+  }
+  if (!reply.ok) {
+    throw badRequest(reply.kind === "auth" ? "The script rejected the secret key. Copy the script again (it contains the key shown here), save it, and deploy a new version." : `The script answered with an error: ${reply.error}`);
+  }
+  const email = String(reply.email ?? "").trim().toLowerCase();
+  if (!z.string().email().safeParse(email).success) throw badRequest("The script did not report its Gmail address. Make sure you pasted the whole script.");
+
+  const ts = nowIso();
+  const existing = one<{ id: string }>("SELECT id FROM sender_accounts WHERE user_id = ? AND provider = 'apps_script' AND email = ?", [userId, email]);
+  const id = existing?.id ?? newId();
+  const hasDefaultReal = one("SELECT 1 FROM sender_accounts WHERE user_id = ? AND is_default = 1 AND provider != 'mock' AND status = 'connected'", [userId]);
+  const credentialEnc = encryptSecret(JSON.stringify(cred));
+  tx(() => {
+    exec(
+      `INSERT INTO sender_accounts (id, user_id, provider, email, display_name, status, capabilities, access_token_enc, daily_limit, verified_at, created_at, updated_at)
+       VALUES (?, ?, 'apps_script', ?, ?, 'connected', '["send","read_replies"]', ?, 90, ?, ?, ?)
+       ON CONFLICT(user_id, provider, email) DO UPDATE SET status = 'connected', access_token_enc = excluded.access_token_enc,
+         display_name = excluded.display_name, last_error = NULL, verified_at = excluded.verified_at, updated_at = excluded.updated_at`,
+      [id, userId, email, input.displayName, credentialEnc, ts, ts, ts],
+    );
+    // A user's first real mailbox becomes the default, so new campaigns send for real.
+    if (!hasDefaultReal) exec("UPDATE sender_accounts SET is_default = (id = ?) WHERE user_id = ?", [id, userId]);
+  });
+  audit(userId, "sender.connected", "sender_account", id, { provider: "apps_script" });
+  return toPublic(getSenderRow(userId, id));
 }
 
 export function saveOAuthSender(provider: "gmail" | "microsoft", result: OAuthResult): void {

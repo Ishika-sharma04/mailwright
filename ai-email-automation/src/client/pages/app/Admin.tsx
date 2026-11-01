@@ -385,7 +385,7 @@ function SystemTab() {
             {h.providers.map((p) => (
               <li key={p.id} className="row" style={{ justifyContent: "space-between" }}>
                 <span>{p.label}</span>
-                {p.simulated ? <SimulatedBadge /> : p.id === "smtp" ? <Badge tone="ok"><LuCircleCheck aria-hidden /> Ready — users add their own</Badge> : p.configured ? <Badge tone="ok"><LuCircleCheck aria-hidden /> Configured</Badge> : <Badge><LuCircleSlash aria-hidden /> Not configured</Badge>}
+                {p.simulated ? <SimulatedBadge /> : p.id === "smtp" || p.id === "apps_script" ? <Badge tone="ok"><LuCircleCheck aria-hidden /> Ready — users add their own</Badge> : p.configured ? <Badge tone="ok"><LuCircleCheck aria-hidden /> Configured</Badge> : <Badge><LuCircleSlash aria-hidden /> Not configured</Badge>}
               </li>
             ))}
           </ul>

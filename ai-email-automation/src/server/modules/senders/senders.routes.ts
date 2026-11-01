@@ -29,6 +29,10 @@ export function registerSenderRoutes(r: Router): void {
   r.post("/api/senders/smtp", (ctx) => senders.connectSmtp(ctx.requireUser().id, ctx.parse(senders.SmtpConnectSchema)), {
     rateLimit: rateLimit("smtp-connect", 10, 15 * 60 * 1000),
   });
+  // Connect Gmail through the user's own Apps Script web app. Verified by calling the script first.
+  r.post("/api/senders/apps-script", (ctx) => senders.connectAppsScript(ctx.requireUser().id, ctx.parse(senders.AppsScriptConnectSchema)), {
+    rateLimit: rateLimit("apps-script-connect", 10, 15 * 60 * 1000),
+  });
   // Begin OAuth: returns the provider's consent URL; the browser navigates there.
   r.post("/api/senders/oauth/:provider/start", (ctx) => {
     const provider = z.enum(["gmail", "microsoft"]).parse(ctx.params.provider);

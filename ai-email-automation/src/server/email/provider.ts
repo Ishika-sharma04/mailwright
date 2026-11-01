@@ -15,7 +15,7 @@
  *               auto-retry these, because that could send a duplicate email.
  *   auth      → the sender account's authorization is broken; pause and ask the user.
  */
-export type ProviderId = "mock" | "gmail" | "microsoft" | "resend" | "smtp";
+export type ProviderId = "mock" | "gmail" | "microsoft" | "resend" | "smtp" | "apps_script";
 
 export interface SenderAccountRecord {
   id: string;

@@ -5,6 +5,7 @@
 import { mockProvider } from "./mock-provider";
 import { gmailProvider, microsoftProvider, resendProvider } from "./real-providers";
 import { smtpProvider } from "./smtp-provider";
+import { appsScriptProvider } from "./apps-script-provider";
 import type { EmailProvider, ProviderId } from "./provider";
 
 export const PROVIDERS: Record<ProviderId, EmailProvider> = {
@@ -13,6 +14,7 @@ export const PROVIDERS: Record<ProviderId, EmailProvider> = {
   microsoft: microsoftProvider,
   resend: resendProvider,
   smtp: smtpProvider,
+  apps_script: appsScriptProvider,
 };
 
 export const getProvider = (id: ProviderId): EmailProvider => PROVIDERS[id];
