@@ -328,7 +328,7 @@ export function CampaignWizard() {
             </SelectField>
             {sender?.isSimulated && <div style={{ marginTop: 10 }}><Callout tone="sim">This is the simulated sender: emails are stored in a local outbox and never delivered. Connect a real account to send.</Callout></div>}
           </div>
-          {ai?.simulated && <Callout tone="sim" title="Demo mode">No AI API key is configured, so drafts are personalised by simple rules and labelled “Simulated AI”. Add a key in .env for real AI writing.</Callout>}
+          {user?.role === "admin" && ai?.simulated && <Callout tone="sim" title="Demo mode">No AI API key is configured, so drafts are personalised by simple rules and labelled “Simulated AI”. Add a key in .env for real AI writing.</Callout>}
           <Callout tone="info">Generating drafts does <strong>not</strong> send anything. You'll review each recipient's email next and approve what should go out.</Callout>
         </div>
       )}

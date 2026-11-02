@@ -74,6 +74,67 @@
   }
 }
 
+/*
+ * Palettes picked in the top bar (<html data-palette>, see lib/palette.ts).
+ * "blue" is the default above and follows the system light/dark setting.
+ * "gold" is always dark (black & gold); "pink" is always light (rose).
+ * They come after the dark-mode block so they win over it.
+ */
+:root[data-palette="gold"] {
+  --paper: #0d0c0a;
+  --surface: #17150f;
+  --surface-2: #211e16;
+  --ink: #f4ecd8;
+  --ink-2: #d6cbb0;
+  --muted: #a39878;
+  --line: #2e2a1f;
+  --line-strong: #463f2c;
+  --accent: #d4a537;
+  --accent-ink: #1a1406;
+  --accent-soft: #2e2512;
+  --ok: #5fcf9f;
+  --ok-soft: #15301f;
+  --warn: #f0c060;
+  --warn-soft: #362b12;
+  --err: #ff8a80;
+  --err-soft: #3a1d1b;
+  --info: #cbb88a;
+  --info-soft: #2a2416;
+  --sim: #e0b8f0;
+  --sim-soft: #2c2034;
+  --chart-1: #d4a537;
+  --chart-2: #8a7de8;
+  --focus: 0 0 0 3px rgba(212, 165, 55, 0.4);
+  color-scheme: dark;
+}
+:root[data-palette="pink"] {
+  --paper: #fff5f8;
+  --surface: #ffffff;
+  --surface-2: #fde9f0;
+  --ink: #2b1622;
+  --ink-2: #5a3a4b;
+  --muted: #8a6677;
+  --line: #f3d3df;
+  --line-strong: #e6b4c7;
+  --accent: #d6336c;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde4ee;
+  --ok: #0f7b5f;
+  --ok-soft: #e3f4ee;
+  --warn: #9a6400;
+  --warn-soft: #fdf3dc;
+  --err: #b8322a;
+  --err-soft: #fbe8e6;
+  --info: #8a3a62;
+  --info-soft: #fbe9f2;
+  --sim: #6b3fa0;
+  --sim-soft: #f1eafa;
+  --chart-1: #d6336c;
+  --chart-2: #2a78d6;
+  --focus: 0 0 0 3px rgba(214, 51, 108, 0.35);
+  color-scheme: light;
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -556,3 +617,14 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .plain-link { text-decoration: none; }
 .select.select-sm { width: auto; height: 30px; padding-top: 0; padding-bottom: 0; line-height: 28px; font-size: 0.86rem; }
 .ph { display: inline-block; padding: 0 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-family: var(--sans); font-size: 0.86em; font-weight: 600; line-height: 1.5; }
+
+/* Palette picker in the top bar: three round swatches. */
+.palette-picker { display: flex; gap: 6px; align-items: center; }
+.palette-swatch {
+  width: 22px; height: 22px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid var(--line-strong);
+  transition: transform 0.15s var(--ease-out), border-color 0.15s;
+}
+.palette-swatch:hover { transform: scale(1.12); }
+.palette-swatch:focus-visible { outline: none; box-shadow: var(--focus); }
+.palette-swatch[aria-checked="true"] { border-color: var(--ink); transform: scale(1.12); }

@@ -10,6 +10,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { Link, navigate, usePath } from "../../lib/router";
 import type { AiStatus } from "../../lib/types";
+import { applyPalette, PALETTES, savedPalette, type PaletteId } from "../../lib/palette";
 import { BrandMark, Button, SimulatedBadge } from "../ui";
 
 // Sidebar navigation, grouped. `exact` means the link is only highlighted on that exact path.
@@ -86,10 +87,37 @@ export function AppShell({ children }: { children: ReactNode }) {
           {user?.role === "admin" && ai?.simulated && <Link to="/app/admin" className="plain-link" title="Add an AI key in Admin → System health"><SimulatedBadge label="Basic AI — add a key" /></Link>}
           {user?.role === "admin" && ai && !ai.simulated && <span className="badge badge-ok">AI: {ai.label}</span>}
           <span className="spacer" />
+          <PalettePicker />
           <Button size="sm" variant="ghost" icon={<LuLogOut />} onClick={async () => { await logout(); navigate("/login"); }}>Sign out</Button>
         </header>
         <main className="content" id="main">{children}</main>
       </div>
+    </div>
+  );
+}
+
+/** Three colour palettes to choose from; the choice is remembered in this browser. */
+function PalettePicker() {
+  const [current, setCurrent] = useState<PaletteId>(savedPalette);
+  const pick = (id: PaletteId) => {
+    applyPalette(id);
+    setCurrent(id);
+  };
+  return (
+    <div className="palette-picker" role="radiogroup" aria-label="Colour palette">
+      {PALETTES.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          role="radio"
+          aria-checked={current === p.id}
+          aria-label={p.label}
+          title={p.label}
+          className="palette-swatch"
+          style={{ background: `linear-gradient(135deg, ${p.swatch[0]} 50%, ${p.swatch[1]} 50%)` }}
+          onClick={() => pick(p.id)}
+        />
+      ))}
     </div>
   );
 }
