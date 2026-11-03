@@ -11,7 +11,7 @@ import { LuArrowRight, LuChevronLeft, LuSearch, LuSparkles } from "react-icons/l
 import { Badge, Button, Callout, ErrorState, PageHead, SelectField, SimulatedBadge, Skeleton, TextField, useToast } from "../../components/ui";
 import { Composer, type ComposerValue } from "../../features/campaigns/Composer";
 import { FollowUpEditor, type FollowUpState } from "../../features/campaigns/FollowUpEditor";
-import { PersonalizationForm } from "../../features/campaigns/PersonalizationForm";
+import { PersonalizationForm, QuickStyle } from "../../features/campaigns/PersonalizationForm";
 import { api, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { fullName } from "../../lib/format";
@@ -22,7 +22,9 @@ import { placeholderSyntaxErrors } from "../../../shared/merge-fields";
 import { emailFormatError, normalizeEmail, splitPastedEmails } from "../../../shared/email-validation";
 
 // The five wizard steps, in order. `step` (below) is an index into this array.
-const STEPS = ["Recipients", "Message", "Personalise", "Follow-ups", "Generate"];
+// Kept short on purpose: tone and length are chosen with the message, and the detailed
+// personalisation settings sit behind "More options" on that same step.
+const STEPS = ["Recipients", "Message", "Follow-ups", "Generate"];
 
 export function CampaignWizard() {
   const { query } = useRoute();
@@ -172,9 +174,8 @@ export function CampaignWizard() {
   // "Save and continue": persist ONLY the step the user is leaving, then move on.
   // Each step maps to one API call:
   //   step 0 → PUT  /recipients  (server skips suppressed/unsubscribed and reports them)
-  //   step 1 → PATCH subject/body (placeholder syntax is checked first)
-  //   step 2 → PATCH personalisation settings
-  //   step 3 → PUT  /workflow    (follow-up steps)
+  //   step 1 → PATCH subject/body (placeholder syntax is checked first) + personalisation settings
+  //   step 2 → PUT  /workflow    (follow-up steps)
   // A campaign whose last generation failed is first reset back to "draft".
   const saveStep = (target: number) => run(async () => {
     const id = await ensureCampaign();
@@ -190,10 +191,9 @@ export function CampaignWizard() {
       if (!message.subject.trim() || !message.body.trim()) throw new Error("Add a subject and a message.");
       const syntax = [...placeholderSyntaxErrors(message.subject), ...placeholderSyntaxErrors(message.body)];
       if (syntax.length) throw new Error(syntax[0]);
-      await api.patch(`/api/campaigns/${id}`, { subjectTemplate: message.subject, bodyTemplate: message.body, templateId });
+      await api.patch(`/api/campaigns/${id}`, { subjectTemplate: message.subject, bodyTemplate: message.body, templateId, instructions, personalization: config });
     }
-    if (step === 2) await api.patch(`/api/campaigns/${id}`, { instructions, personalization: config });
-    if (step === 3) await api.put(`/api/campaigns/${id}/workflow`, followUps.enabled || followUps.steps.length ? followUps : { enabled: false, stopOnReply: true, steps: [] });
+    if (step === 2) await api.put(`/api/campaigns/${id}/workflow`, followUps.enabled || followUps.steps.length ? followUps : { enabled: false, stopOnReply: true, steps: [] });
     setStep(target);
   });
 
@@ -274,7 +274,7 @@ export function CampaignWizard() {
                         <td>{fullName(c) || <em className="muted">No name</em>}</td>
                         <td>{c.email}</td>
                         <td>{c.company || <span className="muted">—</span>}</td>
-                        <td>{!eligible(c) ? <Badge tone="err">{c.suppressed ? "Suppressed" : c.status}</Badge> : c.missingFields.length ? <Badge tone="warn">Missing {c.missingFields.join(", ").replace("_", " ")}</Badge> : null} {c.isDemo && <Badge tone="sim">Demo</Badge>}</td>
+                        <td>{!eligible(c) ? <Badge tone="err">{c.suppressed ? "Suppressed" : c.status}</Badge> : !c.firstName.trim() ? <Badge tone="warn">No first name</Badge> : null} {c.isDemo && <Badge tone="sim">Demo</Badge>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -282,6 +282,7 @@ export function CampaignWizard() {
               </div>
             )}
           </div>
+          <NameAsk contacts={contacts.filter((c) => selected.has(c.id) && eligible(c) && !c.firstName.trim())} onSaved={(c) => setContacts((cur) => cur.map((x) => (x.id === c.id ? c : x)))} />
           {excluded.length > 0 && <Callout tone="warn" title="Some contacts were excluded">{excluded.map((x) => <div key={x.email}>{x.email}: {x.reason}</div>)}</Callout>}
         </div>
       )}
@@ -299,17 +300,23 @@ export function CampaignWizard() {
             <Composer value={message} onChange={setMessage} customFields={customFields} senderName={sender?.displayName || user?.name}
               sample={firstRecipient ? { first_name: firstRecipient.firstName, last_name: firstRecipient.lastName, company: firstRecipient.company, job_title: firstRecipient.jobTitle, industry: firstRecipient.industry, email: firstRecipient.email, custom_fields: firstRecipient.customFields } : null} />
           </div>
+          <div className="panel panel-pad stack">
+            <QuickStyle config={config} onConfig={setConfig} />
+            {campaignId && (
+              <details className="more-options">
+                <summary>More options</summary>
+                <PersonalizationForm campaignId={campaignId} instructions={instructions} onInstructions={setInstructions} config={config} onConfig={setConfig} customFields={customFields} />
+              </details>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Step 3 — natural-language brief and personalisation settings */}
-      {step === 2 && campaignId && <PersonalizationForm campaignId={campaignId} instructions={instructions} onInstructions={setInstructions} config={config} onConfig={setConfig} customFields={customFields} />}
+      {/* Step 3 — optional follow-up emails */}
+      {step === 2 && <div className="panel panel-pad"><FollowUpEditor value={followUps} onChange={setFollowUps} templates={templates} /></div>}
 
-      {/* Step 4 — optional follow-up emails */}
-      {step === 3 && <div className="panel panel-pad"><FollowUpEditor value={followUps} onChange={setFollowUps} templates={templates} /></div>}
-
-      {/* Step 5 — summary, sender choice and the Generate button */}
-      {step === 4 && (
+      {/* Step 4 — summary, sender choice and the Generate button */}
+      {step === 3 && (
         <div className="stack">
           <div className="panel panel-pad">
             <h2 style={{ marginBottom: 12 }}>Ready to prepare drafts</h2>
@@ -317,7 +324,7 @@ export function CampaignWizard() {
               <dt>Campaign</dt><dd>{name || "Untitled campaign"}</dd>
               <dt>Recipients</dt><dd>{selected.size - excluded.length}</dd>
               <dt>Subject</dt><dd>{message.subject}</dd>
-              <dt>Personalisation</dt><dd>{config.mode === "basic" ? "Basic (merge fields only)" : `${config.tone}, ${config.intensity} intensity, up to ${config.maxWords} words`}</dd>
+              <dt>Style</dt><dd>{config.mode === "basic" ? "Basic (merge fields only)" : `${config.tone}, up to ${config.maxWords} words`}</dd>
               <dt>Follow-ups</dt><dd>{followUps.enabled && followUps.steps.length ? `${followUps.steps.length} step(s), ${followUps.stopOnReply ? "stop on reply" : "do not stop on reply"}` : "None"}</dd>
               <dt>Drafts to generate</dt><dd>{(selected.size - excluded.length) * (1 + (followUps.enabled ? followUps.steps.length : 0))}</dd>
             </dl>
@@ -336,10 +343,46 @@ export function CampaignWizard() {
       <div className="row" style={{ marginTop: 20 }}>
         {step > 0 && <Button icon={<LuChevronLeft />} onClick={() => setStep(step - 1)} disabled={busy}>Back</Button>}
         <span style={{ flex: 1 }} />
-        {step < 4 && <Button variant="primary" loading={busy} onClick={() => saveStep(step + 1)}>Save and continue <LuArrowRight aria-hidden /></Button>}
-        {step === 4 && <Button variant="primary" icon={<LuSparkles />} loading={busy} disabled={!senderId} onClick={generate}>Generate drafts for review</Button>}
-        {ai?.simulated && step === 4 && <SimulatedBadge />}
+        {step < 3 && <Button variant="primary" loading={busy} onClick={() => saveStep(step + 1)}>Save and continue <LuArrowRight aria-hidden /></Button>}
+        {step === 3 && <Button variant="primary" icon={<LuSparkles />} loading={busy} disabled={!senderId} onClick={generate}>Generate drafts for review</Button>}
+        {ai?.simulated && step === 3 && <SimulatedBadge />}
       </div>
     </>
+  );
+}
+
+/**
+ * First names are filled in from the email address automatically (rahul.sharma@… → Rahul).
+ * Only when that is not possible (info@…, numbers-only addresses) does this ask for the
+ * name. Leaving it empty is fine: those emails use a neutral greeting ("Hi there").
+ */
+function NameAsk({ contacts, onSaved }: { contacts: Contact[]; onSaved: (c: Contact) => void }) {
+  const toast = useToast();
+  const [names, setNames] = useState<Record<string, string>>({});
+  if (contacts.length === 0) return null;
+  const save = async (c: Contact) => {
+    const first = (names[c.id] ?? "").trim();
+    if (!first) return;
+    try {
+      const saved = await api.put<Contact>(`/api/contacts/${c.id}`, {
+        email: c.email, first_name: first, last_name: c.lastName, company: c.company, job_title: c.jobTitle, industry: c.industry,
+        website: c.website, notes: c.notes, custom_fields: c.customFields, tags: c.tags,
+      });
+      onSaved(saved);
+    } catch (e) { toast(errorMessage(e), "err"); }
+  };
+  return (
+    <Callout tone="info" title={contacts.length === 1 ? "What's their first name?" : "What are their first names?"}>
+      <p className="small" style={{ marginTop: 2 }}>We couldn't tell from these addresses. Optional — without a name the email starts with "Hi there".</p>
+      <div className="name-ask">
+        {contacts.map((c) => (
+          <div key={c.id} style={{ display: "contents" }}>
+            <span className="small">{c.email}</span>
+            <input className="input" aria-label={`First name for ${c.email}`} placeholder="First name" value={names[c.id] ?? ""}
+              onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} onBlur={() => save(c)} onKeyDown={(e) => { if (e.key === "Enter") void save(c); }} />
+          </div>
+        ))}
+      </div>
+    </Callout>
   );
 }

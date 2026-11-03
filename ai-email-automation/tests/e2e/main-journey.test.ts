@@ -115,8 +115,10 @@ describe("main user journey (browser)", () => {
     await assert.doesNotReject(page.getByLabel("Subject", { exact: true }).waitFor());
     await page.getByRole("button", { name: "Preview" }).click();
     await shot("06-composer-preview");
-    await page.getByRole("button", { name: /Save and continue/ }).click();
 
+    // Tone and length sit under the message; the detailed settings are behind "More options".
+    await page.getByRole("button", { name: "Professional" }).click();
+    await page.getByText("More options").click();
     await page.getByLabel("Describe this campaign in your own words").fill(
       "Create a concise partnership introduction. Use a professional but approachable tone, under 110 words. Personalise the opening using the company name and job title, and ask for a short call. Avoid the word synergy.",
     );
@@ -124,7 +126,7 @@ describe("main user journey (browser)", () => {
     await page.getByText("Interpreted by simulated AI").waitFor();
     assert.equal(await page.getByLabel("Maximum words").inputValue(), "110");
     await shot("07-personalisation");
-    await page.getByRole("button", { name: /Save and continue/ }).click();
+    await page.getByRole("button", { name: /Save and continue/ }).click(); // message + style
     await page.getByRole("button", { name: /Save and continue/ }).click(); // no follow-ups
     await page.getByText("Ready to prepare drafts").waitFor();
     await shot("08-generate");

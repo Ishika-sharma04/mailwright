@@ -726,3 +726,13 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .circled path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Campaign wizard: tone / length / note row under the message, and the name prompt. */
+.quick-style { display: grid; grid-template-columns: auto auto 1fr; gap: 18px; align-items: end; }
+.quick-style .seg { border-radius: 980px; }
+.quick-style .seg button { padding: 8px 14px; }
+@media (max-width: 900px) { .quick-style { grid-template-columns: 1fr; } }
+.more-options > summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 4px 0; }
+.more-options[open] > summary { margin-bottom: 12px; }
+.name-ask { display: grid; grid-template-columns: minmax(180px, 1fr) 200px; gap: 8px 12px; align-items: center; }
+.name-ask .input { height: 34px; }

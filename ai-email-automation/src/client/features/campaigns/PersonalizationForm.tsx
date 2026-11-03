@@ -10,6 +10,39 @@ import { api, errorMessage } from "../../lib/api";
 import { FIELD_LABELS, STANDARD_FIELDS } from "../../../shared/merge-fields";
 import { MODE_LABELS, PERSONALIZATION_MODES, TONES, type PersonalizationConfig } from "../../../shared/personalization";
 
+// The everyday choices, shown right under the message. Everything else lives in "More options".
+const QUICK_TONES: PersonalizationConfig["tone"][] = ["friendly", "professional", "warm", "formal"];
+const LENGTHS = [
+  { label: "Short", words: 80 },
+  { label: "Medium", words: 150 },
+  { label: "Long", words: 250 },
+];
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tone, length and one optional note — all most people need to set. */
+export function QuickStyle({ config, onConfig }: { config: PersonalizationConfig; onConfig: (c: PersonalizationConfig) => void }) {
+  const set = <K extends keyof PersonalizationConfig>(k: K, v: PersonalizationConfig[K]) => onConfig({ ...config, [k]: v });
+  // The length button closest to the current word limit is shown as selected.
+  const length = LENGTHS.reduce((best, l) => (Math.abs(l.words - config.maxWords) < Math.abs(best.words - config.maxWords) ? l : best));
+  return (
+    <div className="quick-style">
+      <div className="field">
+        <span className="label">How should it sound?</span>
+        <div className="seg" role="group" aria-label="Tone">
+          {QUICK_TONES.map((t) => <button key={t} type="button" aria-pressed={config.tone === t} onClick={() => set("tone", t)}>{capitalise(t)}</button>)}
+        </div>
+      </div>
+      <div className="field">
+        <span className="label">Length</span>
+        <div className="seg" role="group" aria-label="Length">
+          {LENGTHS.map((l) => <button key={l.label} type="button" aria-pressed={length === l} onClick={() => set("maxWords", l.words)}>{l.label}</button>)}
+        </div>
+      </div>
+      <TextField label="Anything else? (optional)" value={config.extraInstructions} onChange={(e) => set("extraInstructions", e.target.value)} placeholder="e.g. mention their company and ask for a 15-minute call" />
+    </div>
+  );
+}
+
 export function PersonalizationForm({ campaignId, instructions, onInstructions, config, onConfig, customFields }: {
   campaignId: string; instructions: string; onInstructions: (s: string) => void; config: PersonalizationConfig; onConfig: (c: PersonalizationConfig) => void; customFields: string[];
 }) {
