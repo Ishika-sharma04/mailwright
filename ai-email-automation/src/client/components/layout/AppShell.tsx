@@ -12,6 +12,7 @@ import { Link, navigate, usePath } from "../../lib/router";
 import type { AiStatus } from "../../lib/types";
 import { applyPalette, PALETTES, savedPalette, type PaletteId } from "../../lib/palette";
 import { BrandMark, Button, SimulatedBadge } from "../ui";
+import { ThemeToggle } from "../ThemeToggle";
 
 // Sidebar navigation, grouped. `exact` means the link is only highlighted on that exact path.
 const NAV: { group: string; items: { to: string; label: string; icon: ReactNode; exact?: boolean }[] }[] = [
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {user?.role === "admin" && ai && !ai.simulated && <span className="badge badge-ok">AI: {ai.label}</span>}
           <span className="spacer" />
           <PalettePicker />
+          <ThemeToggle />
           <Button size="sm" variant="ghost" icon={<LuLogOut />} onClick={async () => { await logout(); navigate("/login"); }}>Sign out</Button>
         </header>
         <main className="content" id="main">{children}</main>

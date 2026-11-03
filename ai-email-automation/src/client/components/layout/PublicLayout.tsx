@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { useAuth } from "../../lib/auth";
 import { BrandMark } from "../ui";
+import { ThemeToggle } from "../ThemeToggle";
 import { Link } from "../../lib/router";
 
 export function PublicLayout({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <Link to="/privacy" className="plain">Privacy</Link>
         </div>
         <div className="public-cta">
+          <ThemeToggle />
           {user ? (
             <Link to="/app" className="btn btn-ink">Open app</Link>
           ) : (

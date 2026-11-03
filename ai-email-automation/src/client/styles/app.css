@@ -103,6 +103,60 @@
   color-scheme: light;
 }
 
+/*
+ * Dark theme (<html data-theme="dark">, toggled with the sun/moon button; see
+ * lib/palette.ts). Each palette keeps its accent, lightened for a dark
+ * background. Placed after the palettes so it wins over their light values.
+ */
+:root[data-theme="dark"] {
+  --paper: #16181b;
+  --surface: #1e2125;
+  --surface-2: #262a2f;
+  --ink: #ecebe7;
+  --ink-2: #c9c7c1;
+  --muted: #9a9891;
+  --line: #2d3137;
+  --line-strong: #3b4047;
+  --ok: #6cc49a;
+  --ok-soft: #18291f;
+  --warn: #e2b25c;
+  --warn-soft: #2e2615;
+  --err: #f08f84;
+  --err-soft: #34201d;
+  --sim: #c4a8e6;
+  --sim-soft: #2a2236;
+  --accent: #8fb0d8;
+  --accent-ink: #10151c;
+  --accent-soft: #1f2a38;
+  --info: #9fb6cf;
+  --info-soft: #1e2731;
+  --chart-1: #6f9fd6;
+  --chart-2: #d98b52;
+  --focus: 0 0 0 3px rgba(143, 176, 216, 0.4);
+  color-scheme: dark;
+}
+:root[data-theme="dark"][data-palette="sage"] {
+  --accent: #8fc4aa;
+  --accent-ink: #0f1a15;
+  --accent-soft: #1d2c25;
+  --info: #a3c2b6;
+  --info-soft: #1d2824;
+  --chart-1: #7fbf9f;
+  --chart-2: #d9a05a;
+  --focus: 0 0 0 3px rgba(143, 196, 170, 0.4);
+}
+:root[data-theme="dark"][data-palette="pink"] {
+  --accent: #e3a1b3;
+  --accent-ink: #1e1015;
+  --accent-soft: #33212a;
+  --info: #d6aebb;
+  --info-soft: #2c2126;
+  --chart-1: #e3a1b3;
+  --chart-2: #7fb0dc;
+  --focus: 0 0 0 3px rgba(227, 161, 179, 0.4);
+}
+:root[data-theme="dark"] .letter { box-shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(0, 0, 0, 0.7); }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -713,3 +767,13 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .try-person .input.needs-name { border-color: var(--warn); background: var(--warn-soft); }
 .try-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
 @media (max-width: 560px) { .try-person { grid-template-columns: 1fr auto; } .try-person .input { grid-column: 1 / -1; } }
+
+/* Sun/moon light–dark toggle (top bar and public nav). */
+.theme-toggle {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 1rem;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s var(--ease-out);
+}
+.theme-toggle:hover { color: var(--ink); transform: rotate(-12deg); }
+.theme-toggle:focus-visible { outline: none; box-shadow: var(--focus); }
+.public-cta { align-items: center; }

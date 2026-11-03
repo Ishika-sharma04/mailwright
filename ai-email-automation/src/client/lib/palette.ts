@@ -1,7 +1,8 @@
 /**
- * palette.ts — The colour palette the user picked in the top bar.
+ * palette.ts — The colour palette and light/dark theme the user picked.
  *
- * Applied as <html data-palette="…">; the colours themselves live in app.css.
+ * Applied as <html data-palette="…" data-theme="light|dark">; the colours
+ * themselves live in app.css.
  * Stored per browser (localStorage); storage can be blocked, so every access is
  * guarded and the default palette is used when nothing is saved.
  */
@@ -26,4 +27,21 @@ export function savedPalette(): PaletteId {
 export function applyPalette(id: PaletteId): void {
   document.documentElement.dataset.palette = id;
   try { localStorage.setItem(KEY, id); } catch { /* not remembered, still applied */ }
+}
+
+// ---- Light / dark, chosen separately from the palette (every palette has both). ----
+export type ThemeId = "light" | "dark";
+const THEME_KEY = "mailwright.theme";
+
+/** Light unless the user switched to dark in this browser. */
+export function savedTheme(): ThemeId {
+  try {
+    if (localStorage.getItem(THEME_KEY) === "dark") return "dark";
+  } catch { /* storage blocked: use light */ }
+  return "light";
+}
+
+export function applyTheme(theme: ThemeId): void {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem(THEME_KEY, theme); } catch { /* not remembered, still applied */ }
 }

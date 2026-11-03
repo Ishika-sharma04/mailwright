@@ -2,9 +2,10 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles/app.css";
-import { applyPalette, savedPalette } from "./lib/palette";
+import { applyPalette, applyTheme, savedPalette, savedTheme } from "./lib/palette";
 
-// Apply the saved colour palette before the first render, so the page never flashes the default colours.
+// Apply the saved palette and light/dark theme before the first render, so the page never flashes the default colours.
 applyPalette(savedPalette());
+applyTheme(savedTheme());
 
 createRoot(document.getElementById("root")!).render(<App />);
