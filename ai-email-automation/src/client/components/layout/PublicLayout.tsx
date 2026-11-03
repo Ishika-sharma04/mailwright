@@ -10,16 +10,21 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <div>
       <nav className="public-nav" aria-label="Site">
         <Link to="/" className="brand" style={{ padding: 0 }}><BrandMark />Mailwright</Link>
-        <span className="spacer" />
-        <Link to="/features" className="plain">Features</Link>
-        {user ? (
-          <Link to="/app" className="btn btn-primary">Open app</Link>
-        ) : (
-          <>
-            <Link to="/login" className="plain">Sign in</Link>
-            <Link to="/register" className="btn btn-primary">Create account</Link>
-          </>
-        )}
+        <div className="public-links">
+          <Link to="/features" className="plain">Features</Link>
+          <a href="/#how" className="plain">How it works</a>
+          <Link to="/privacy" className="plain">Privacy</Link>
+        </div>
+        <div className="public-cta">
+          {user ? (
+            <Link to="/app" className="btn btn-ink">Open app</Link>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-outline">Sign in</Link>
+              <Link to="/register" className="btn btn-ink">Free sign up</Link>
+            </>
+          )}
+        </div>
       </nav>
       <main>{children}</main>
       <footer className="footer">

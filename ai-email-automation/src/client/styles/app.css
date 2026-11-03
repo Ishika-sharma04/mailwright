@@ -1,26 +1,26 @@
 /*
  * app.css — The design system.
  *
- * Identity: "correspondence". Cool paper surfaces, ink text, an airmail-blue
- * accent, stamp-green for approved, amber for warnings, red for errors.
- * Headings use a book serif (installed on every OS, so no web-font download);
- * the interface uses the system sans. The signature element is the
- * `.letter` sheet used to preview each recipient's email.
+ * Identity: calm and classic — Apple-style light greys, near-black text and a
+ * single blue accent; stamp-green for approved, amber for warnings, red for
+ * errors. Headings and the interface use the system sans (SF on Apple devices,
+ * Segoe UI on Windows); a book serif is kept only for the `.letter` sheet that
+ * previews each recipient's email, so letters still read like letters.
  *
  * Tokens live on :root; dark mode redefines them.
  */
 :root {
-  --paper: #f5f7fa;
+  --paper: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #eef1f6;
-  --ink: #1b2333;
-  --ink-2: #4a5468;
-  --muted: #6b7489;
-  --line: #dde2ea;
-  --line-strong: #c6cdd9;
-  --accent: #2747d6;
+  --surface-2: #f0f0f2;
+  --ink: #1d1d1f;
+  --ink-2: #424245;
+  --muted: #6e6e73;
+  --line: #e3e3e8;
+  --line-strong: #d2d2d7;
+  --accent: #0071e3;
   --accent-ink: #ffffff;
-  --accent-soft: #e8edfd;
+  --accent-soft: #e8f1fc;
   --ok: #0f7b5f;
   --ok-soft: #e3f4ee;
   --warn: #9a6400;
@@ -36,9 +36,10 @@
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --focus: 0 0 0 3px rgba(39, 71, 214, 0.35);
-  --radius: 8px;
-  --radius-lg: 12px;
+  --focus: 0 0 0 3px rgba(0, 113, 227, 0.35);
+  --radius: 10px;
+  --radius-lg: 18px;
+  --display: var(--sans);
   --serif: "Charter", "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -46,17 +47,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #12161f;
-    --surface: #1a1f2b;
-    --surface-2: #222838;
-    --ink: #e8ecf3;
-    --ink-2: #c3cad8;
-    --muted: #9099ad;
-    --line: #2d3446;
-    --line-strong: #3d465c;
-    --accent: #7c95ff;
-    --accent-ink: #0c1230;
-    --accent-soft: #232c4d;
+    --paper: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --ink: #f5f5f7;
+    --ink-2: #d1d1d6;
+    --muted: #98989d;
+    --line: #2c2c2e;
+    --line-strong: #3a3a3c;
+    --accent: #2997ff;
+    --accent-ink: #000000;
+    --accent-soft: #0f2742;
+    --focus: 0 0 0 3px rgba(41, 151, 255, 0.45);
     --ok: #4cc7a0;
     --ok-soft: #173229;
     --warn: #e7b450;
@@ -143,7 +145,7 @@ body {
   font: 15px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; margin: 0; line-height: 1.2; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; letter-spacing: -0.022em; margin: 0; line-height: 1.15; }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.3rem; }
 h3 { font-size: 1.05rem; }
@@ -161,7 +163,7 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2)
   padding: 18px 12px; display: flex; flex-direction: column; gap: 4px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
-.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px; font-family: var(--serif); font-size: 1.12rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px; font-family: var(--display); font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
 .brand-mark { flex: none; color: var(--accent); }
 .nav-group { font-size: 0.78rem; color: var(--muted); padding: 14px 10px 4px; }
 .nav-link {
@@ -211,14 +213,14 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2)
 /* Metrics: a ruled ledger rather than a wall of cards */
 .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
 .ledger > div { padding: 16px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
-.ledger .num { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
+.ledger .num { font-family: var(--display); font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
 .ledger .lbl { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .ledger .note { font-size: 0.78rem; color: var(--sim); margin-top: 2px; }
 
 /* ---------- controls ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  height: 36px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line-strong);
+  height: 36px; padding: 0 16px; border-radius: 980px; border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--ink); font: 500 0.92rem var(--sans); cursor: pointer; white-space: nowrap; text-decoration: none;
 }
 .btn:hover:not(:disabled) { background: var(--surface-2); }
@@ -406,7 +408,7 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .flow { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 8px 0 64px; }
 .flow > div { padding: 22px 20px 22px 0; border-right: 1px solid var(--line); margin-right: 20px; }
 .flow > div:last-child { border-right: 0; }
-.flow .n { font-family: var(--serif); color: var(--accent); font-size: 1.4rem; font-weight: 600; }
+.flow .n { font-family: var(--display); color: var(--accent); font-size: 1.4rem; font-weight: 600; }
 @media (max-width: 800px) { .flow { grid-template-columns: 1fr 1fr; } }
 .prose { max-width: 72ch; padding: 32px 0 64px; }
 .prose h2 { margin: 28px 0 8px; }
@@ -448,7 +450,7 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .kpi:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: 0 10px 24px -18px rgba(27, 35, 51, 0.45); }
 .kpi-label { display: flex; align-items: center; gap: 6px; justify-content: space-between; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
-.kpi-num { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-num { font-family: var(--display); font-size: 2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .kpi-foot { font-size: 0.8rem; color: var(--muted); }
 .kpi.warn .kpi-num { color: var(--warn); }
 .delta { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
@@ -628,3 +630,99 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .palette-swatch:hover { transform: scale(1.12); }
 .palette-swatch:focus-visible { outline: none; box-shadow: var(--focus); }
 .palette-swatch[aria-checked="true"] { border-color: var(--ink); transform: scale(1.12); }
+
+/* ======================= Public site (landing) =======================
+ * Centred hero on a soft sky wash, pill buttons in ink (near-black) and
+ * outline, a hand-drawn loop around the key phrase. Ink buttons use
+ * --ink / --paper, so they invert correctly in dark palettes.
+ */
+.public-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 18px 32px; max-width: 1200px; }
+.public-links { display: flex; gap: 34px; }
+.public-links a.plain { color: var(--ink); font-weight: 500; font-size: 0.98rem; }
+.public-links a.plain:hover { color: var(--accent); }
+.public-cta { display: flex; gap: 10px; justify-content: flex-end; }
+.btn-ink { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.btn-ink:hover:not(:disabled) { background: var(--ink); filter: brightness(1.25); }
+.btn-outline { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); font-weight: 500; }
+.btn-outline:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.btn-xl { height: 56px; padding: 0 34px; font-size: 1.05rem; }
+.btn-light { background: #fff; border-color: #fff; color: #1d1d1f; font-weight: 600; }
+.btn-light:hover:not(:disabled) { background: #f5f5f7; }
+.btn-ghost-light { background: transparent; border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
+.btn-ghost-light:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+
+.sky-hero {
+  position: relative; overflow: hidden; text-align: center;
+  padding: 88px 24px 72px; margin-top: -72px; padding-top: 160px;
+  background:
+    radial-gradient(60% 50% at 18% 28%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 85% 18%, color-mix(in srgb, #a78bfa 14%, transparent), transparent 70%),
+    var(--paper);
+}
+.public-nav { position: relative; z-index: 2; margin: 0 auto; }
+.sky-inner { max-width: 1180px; margin: 0 auto; }
+.sky-hero h1 {
+  font-size: clamp(2.4rem, 5.6vw, 4.4rem); line-height: 1.08; letter-spacing: -0.035em; font-weight: 800; text-wrap: balance;
+  animation: rise-in 0.7s var(--ease-out) both;
+}
+.sky-hero .lede {
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--ink-2); max-width: 44ch; margin: 26px auto 38px; line-height: 1.6;
+  animation: rise-in 0.7s 80ms var(--ease-out) both;
+}
+.hero-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; animation: rise-in 0.7s 160ms var(--ease-out) both; }
+.promises {
+  list-style: none; padding: 0; margin: 48px auto 0; display: flex; gap: 14px 34px; justify-content: center; flex-wrap: wrap;
+  color: var(--ink-2); font-size: 0.95rem; font-weight: 500; animation: rise-in 0.7s 240ms var(--ease-out) both;
+}
+.promises li { display: inline-flex; align-items: center; gap: 8px; }
+.promises svg { color: var(--accent); font-size: 1.15rem; }
+
+.circled { position: relative; display: inline-block; padding: 0 0.18em; white-space: nowrap; }
+.circled svg { position: absolute; left: -7%; top: -30%; width: 114%; height: 160%; overflow: visible; pointer-events: none; }
+.circled path {
+  fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.85;
+  stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw-loop 1.2s 0.5s var(--ease-out) forwards;
+}
+@keyframes draw-loop { to { stroke-dashoffset: 0; } }
+
+.showcase { display: grid; justify-items: center; gap: 28px; padding: 8px 0 40px; }
+.showcase .merge-demo { margin: 0; text-align: center; max-width: none; }
+@media (min-width: 720px) { .showcase .merge-demo { white-space: nowrap; } }
+.showcase .hero-stack { width: min(640px, 100%); min-height: 420px; }
+
+.how { padding: 56px 0 24px; text-align: center; }
+.eyebrow { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin: 0 0 10px; }
+.how h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.03em; max-width: 22ch; margin: 0 auto 40px; }
+.how-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; text-align: left; }
+.how-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 26px 22px;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s;
+}
+.how-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.35); }
+.how-card .n {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 16px;
+  background: var(--ink); color: var(--paper); font-weight: 700;
+}
+.how-card h3 { margin-bottom: 8px; }
+
+.cta-band {
+  margin: 56px 0 72px; padding: 64px 32px; border-radius: 28px; text-align: center;
+  background: #1d1d1f; color: #f5f5f7;
+}
+.cta-band h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.03em; margin-bottom: 12px; color: #fff; }
+.cta-band p { color: #a1a1a6; max-width: 48ch; margin: 0 auto 30px; }
+
+@media (max-width: 900px) {
+  .public-nav { grid-template-columns: 1fr auto; padding: 14px 16px; }
+  .public-links { display: none; }
+  .how-grid { grid-template-columns: 1fr 1fr; }
+  .showcase .hero-stack { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .how-grid { grid-template-columns: 1fr; }
+  .btn-xl { height: 50px; padding: 0 24px; width: 100%; }
+  .circled { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circled path { animation: none; stroke-dashoffset: 0; }
+}
