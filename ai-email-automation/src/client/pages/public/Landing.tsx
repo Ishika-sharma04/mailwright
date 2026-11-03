@@ -98,7 +98,7 @@ export function Landing() {
             Write one message. Mailwright prepares a version for every contact using only the details you provide, and shows you each one before anything is sent.
           </p>
           <div className="hero-actions">
-            <Link to="/register" className="btn btn-xl btn-ink">Start free — no credit card</Link>
+            <Link to="/try" className="btn btn-xl btn-ink">Try it</Link>
             <a href="#how" className="btn btn-xl btn-outline">See how it works</a>
           </div>
           <ul className="promises" aria-label="What you can count on">
@@ -132,11 +132,11 @@ export function Landing() {
         </section>
 
         <section className="cta-band">
-          <h2>Ready to write your first campaign?</h2>
-          <p>Free to start. Connect your Gmail in a few minutes and review every email before it goes out.</p>
+          <h2>See it with your own message</h2>
+          <p>Add a few addresses and write one email. You'll see each person's version before you need an account.</p>
           <div className="hero-actions">
-            <Link to="/register" className="btn btn-xl btn-light">Create a free account</Link>
-            <Link to="/features" className="btn btn-xl btn-ghost-light"><LuCircleCheck /> See all features</Link>
+            <Link to="/try" className="btn btn-xl btn-ink">Try it</Link>
+            <Link to="/features" className="btn btn-xl btn-outline"><LuCircleCheck /> See all features</Link>
           </div>
         </section>
       </div>

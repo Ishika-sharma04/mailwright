@@ -1,8 +1,8 @@
 /*
  * app.css — The design system.
  *
- * Identity: calm and classic — Apple-style light greys, near-black text and a
- * single blue accent; stamp-green for approved, amber for warnings, red for
+ * Identity: calm and classic — warm stone surfaces, near-black text and a
+ * single deep navy accent; stamp-green for approved, amber for warnings, red for
  * errors. Headings and the interface use the system sans (SF on Apple devices,
  * Segoe UI on Windows); a book serif is kept only for the `.letter` sheet that
  * previews each recipient's email, so letters still read like letters.
@@ -10,33 +10,31 @@
  * Tokens live on :root; dark mode redefines them.
  */
 :root {
-  --paper: #f5f5f7;
-  --surface: #ffffff;
-  --surface-2: #f0f0f2;
-  --ink: #1d1d1f;
-  --ink-2: #424245;
-  --muted: #6e6e73;
-  --line: #e3e3e8;
-  --line-strong: #d2d2d7;
-  --accent: #0071e3;
+  --paper: #f4f2ee;
+  --surface: #fdfcfa;
+  --surface-2: #efece6;
+  --ink: #1f2328;
+  --ink-2: #464b52;
+  --muted: #6f7379;
+  --line: #e4e0d8;
+  --line-strong: #d3cec4;
+  --accent: #24456b;
   --accent-ink: #ffffff;
-  --accent-soft: #e8f1fc;
-  --ok: #0f7b5f;
-  --ok-soft: #e3f4ee;
-  --warn: #9a6400;
-  --warn-soft: #fdf3dc;
-  --err: #b8322a;
-  --err-soft: #fbe8e6;
-  --info: #3a5a8c;
-  --info-soft: #e7eef8;
-  --sim: #6b3fa0;
-  --sim-soft: #f1eafa;
-  /* Chart series colours: a blue/orange pair validated for colour-blind readers
-     (light surface). Real = --chart-1, simulated = --chart-2. Never reuse status colours for series. */
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
+  --accent-soft: #e7ecf2;
+  --ok: #2f6b4f;
+  --ok-soft: #e5efe8;
+  --warn: #8a5a00;
+  --warn-soft: #f7efdc;
+  --err: #a33a2f;
+  --err-soft: #f6e6e3;
+  --sim: #6a4c8c;
+  --sim-soft: #efeaf5;
+  --info: #3c5a78;
+  --info-soft: #e8edf2;
+  --chart-1: #2f5f8f;
+  --chart-2: #c0703a;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --focus: 0 0 0 3px rgba(0, 113, 227, 0.35);
+  --focus: 0 0 0 3px rgba(36, 69, 107, 0.3);
   --radius: 10px;
   --radius-lg: 18px;
   --display: var(--sans);
@@ -45,95 +43,63 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --ink: #f5f5f7;
-    --ink-2: #d1d1d6;
-    --muted: #98989d;
-    --line: #2c2c2e;
-    --line-strong: #3a3a3c;
-    --accent: #2997ff;
-    --accent-ink: #000000;
-    --accent-soft: #0f2742;
-    --focus: 0 0 0 3px rgba(41, 151, 255, 0.45);
-    --ok: #4cc7a0;
-    --ok-soft: #173229;
-    --warn: #e7b450;
-    --warn-soft: #362c14;
-    --err: #ff8a80;
-    --err-soft: #3a1d1b;
-    --info: #9ab6e6;
-    --info-soft: #1d2a40;
-    --sim: #c4a2ef;
-    --sim-soft: #2c2140;
-    /* Dark-mode steps of the same two hues, validated against the dark surface. */
-    --chart-1: #3987e5;
-    --chart-2: #d95926;
-    color-scheme: dark;
-  }
-}
-
 /*
  * Palettes picked in the top bar (<html data-palette>, see lib/palette.ts).
- * "blue" is the default above and follows the system light/dark setting.
- * "gold" is always dark (black & gold); "pink" is always light (rose).
- * They come after the dark-mode block so they win over it.
+ * "blue" (navy & stone) is the default above; "sage" and "pink" (rose) are
+ * alternatives. All three are light, muted palettes — there is no dark mode.
  */
-:root[data-palette="gold"] {
-  --paper: #0d0c0a;
-  --surface: #17150f;
-  --surface-2: #211e16;
-  --ink: #f4ecd8;
-  --ink-2: #d6cbb0;
-  --muted: #a39878;
-  --line: #2e2a1f;
-  --line-strong: #463f2c;
-  --accent: #d4a537;
-  --accent-ink: #1a1406;
-  --accent-soft: #2e2512;
-  --ok: #5fcf9f;
-  --ok-soft: #15301f;
-  --warn: #f0c060;
-  --warn-soft: #362b12;
-  --err: #ff8a80;
-  --err-soft: #3a1d1b;
-  --info: #cbb88a;
-  --info-soft: #2a2416;
-  --sim: #e0b8f0;
-  --sim-soft: #2c2034;
-  --chart-1: #d4a537;
-  --chart-2: #8a7de8;
-  --focus: 0 0 0 3px rgba(212, 165, 55, 0.4);
-  color-scheme: dark;
+:root[data-palette="sage"] {
+  --paper: #f3f4f0;
+  --surface: #fcfcfa;
+  --surface-2: #eceee8;
+  --ink: #1f2421;
+  --ink-2: #454b46;
+  --muted: #6d736e;
+  --line: #e0e3dc;
+  --line-strong: #cfd4ca;
+  --accent: #3f6b57;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6eee9;
+  --ok: #2f6b4f;
+  --ok-soft: #e5efe8;
+  --warn: #8a5a00;
+  --warn-soft: #f7efdc;
+  --err: #a33a2f;
+  --err-soft: #f6e6e3;
+  --sim: #6a4c8c;
+  --sim-soft: #efeaf5;
+  --info: #46605a;
+  --info-soft: #e7eeeb;
+  --chart-1: #3f6b57;
+  --chart-2: #b07a3a;
+  --focus: 0 0 0 3px rgba(63, 107, 87, 0.3);
+  color-scheme: light;
 }
 :root[data-palette="pink"] {
-  --paper: #fff5f8;
-  --surface: #ffffff;
-  --surface-2: #fde9f0;
-  --ink: #2b1622;
-  --ink-2: #5a3a4b;
-  --muted: #8a6677;
-  --line: #f3d3df;
-  --line-strong: #e6b4c7;
-  --accent: #d6336c;
+  --paper: #f6f1f0;
+  --surface: #fdfbfa;
+  --surface-2: #f0e8e6;
+  --ink: #2a2022;
+  --ink-2: #51454a;
+  --muted: #7a6c70;
+  --line: #e8dcd9;
+  --line-strong: #d9c8c4;
+  --accent: #8e3b52;
   --accent-ink: #ffffff;
-  --accent-soft: #fde4ee;
-  --ok: #0f7b5f;
-  --ok-soft: #e3f4ee;
-  --warn: #9a6400;
-  --warn-soft: #fdf3dc;
-  --err: #b8322a;
-  --err-soft: #fbe8e6;
-  --info: #8a3a62;
-  --info-soft: #fbe9f2;
-  --sim: #6b3fa0;
-  --sim-soft: #f1eafa;
-  --chart-1: #d6336c;
-  --chart-2: #2a78d6;
-  --focus: 0 0 0 3px rgba(214, 51, 108, 0.35);
+  --accent-soft: #f3e6ea;
+  --ok: #2f6b4f;
+  --ok-soft: #e5efe8;
+  --warn: #8a5a00;
+  --warn-soft: #f7efdc;
+  --err: #a33a2f;
+  --err-soft: #f6e6e3;
+  --sim: #6a4c8c;
+  --sim-soft: #efeaf5;
+  --info: #7a4a5a;
+  --info-soft: #f3e9ec;
+  --chart-1: #8e3b52;
+  --chart-2: #3c6a8f;
+  --focus: 0 0 0 3px rgba(142, 59, 82, 0.3);
   color-scheme: light;
 }
 
@@ -655,8 +621,8 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
   position: relative; overflow: hidden; text-align: center;
   padding: 88px 24px 72px; margin-top: -72px; padding-top: 160px;
   background:
-    radial-gradient(60% 50% at 18% 28%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(50% 45% at 85% 18%, color-mix(in srgb, #a78bfa 14%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 18% 28%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 85% 18%, color-mix(in srgb, var(--chart-2) 8%, transparent), transparent 70%),
     var(--paper);
 }
 .public-nav { position: relative; z-index: 2; margin: 0 auto; }
@@ -707,10 +673,10 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .cta-band {
   margin: 56px 0 72px; padding: 64px 32px; border-radius: 28px; text-align: center;
-  background: #1d1d1f; color: #f5f5f7;
+  background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line);
 }
-.cta-band h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.03em; margin-bottom: 12px; color: #fff; }
-.cta-band p { color: #a1a1a6; max-width: 48ch; margin: 0 auto 30px; }
+.cta-band h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.03em; margin-bottom: 12px; }
+.cta-band p { color: var(--ink-2); max-width: 48ch; margin: 0 auto 30px; }
 
 @media (max-width: 900px) {
   .public-nav { grid-template-columns: 1fr auto; padding: 14px 16px; }
@@ -736,3 +702,14 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .more-options[open] > summary { margin-bottom: 12px; }
 .name-ask { display: grid; grid-template-columns: minmax(180px, 1fr) 200px; gap: 8px 12px; align-items: center; }
 .name-ask .input { height: 34px; }
+
+/* Public "Try it" page. */
+.try-wrap { padding-top: 24px; padding-bottom: 56px; max-width: 980px; }
+.try-wrap h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); letter-spacing: -0.03em; }
+.try-lede { max-width: 60ch; margin: 10px 0 24px; }
+.try-people { display: grid; gap: 8px; }
+.try-person { display: grid; grid-template-columns: 1fr 220px auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.try-person .input { height: 34px; }
+.try-person .input.needs-name { border-color: var(--warn); background: var(--warn-soft); }
+.try-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+@media (max-width: 560px) { .try-person { grid-template-columns: 1fr auto; } .try-person .input { grid-column: 1 / -1; } }

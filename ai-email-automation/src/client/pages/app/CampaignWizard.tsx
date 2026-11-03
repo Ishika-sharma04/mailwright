@@ -17,6 +17,7 @@ import { useAuth } from "../../lib/auth";
 import { fullName } from "../../lib/format";
 import { Link, navigate, useRoute } from "../../lib/router";
 import type { AiStatus, Campaign, Contact, ContactList, Sender, Template } from "../../lib/types";
+import { clearTryDraft, loadTryDraft } from "../../lib/try-draft";
 import { DEFAULT_PERSONALIZATION, type PersonalizationConfig } from "../../../shared/personalization";
 import { placeholderSyntaxErrors } from "../../../shared/merge-fields";
 import { emailFormatError, normalizeEmail, splitPastedEmails } from "../../../shared/email-validation";
@@ -99,6 +100,29 @@ export function CampaignWizard() {
           if (camp.status === "failed") setError(camp.lastError ?? "The last generation failed.");
         } else {
           setSenderId(s.accounts.find((x) => x.isDefault)?.id ?? s.accounts[0]?.id ?? "");
+          // Coming from the public "Try it" page: turn what the visitor built into a real
+          // campaign (contacts, recipients, message and style), then open the last step.
+          const draft = query.get("from") === "try" ? loadTryDraft() : null;
+          if (draft) {
+            clearTryDraft();
+            const known = new Map(c.items.map((x) => [normalizeEmail(x.email), x]));
+            const people: Contact[] = [];
+            for (const r of draft.recipients) {
+              const existing = known.get(normalizeEmail(r.email));
+              people.push(existing ?? await api.post<Contact>("/api/contacts", { email: r.email, first_name: r.firstName }));
+            }
+            const camp = await api.post<Campaign>("/api/campaigns", { name: draft.name });
+            const personalization = { ...camp.personalization, ...draft.style };
+            await api.put(`/api/campaigns/${camp.id}/recipients`, { contactIds: people.map((x) => x.id) });
+            await api.patch(`/api/campaigns/${camp.id}`, { subjectTemplate: draft.message.subject, bodyTemplate: draft.message.body, personalization });
+            history.replaceState(null, "", `/app/campaigns/new?id=${camp.id}`);
+            setCampaignId(camp.id);
+            setContacts([...people.filter((x) => !known.has(normalizeEmail(x.email))), ...c.items]);
+            setSelected(new Set(people.map((x) => x.id)));
+            setName(draft.name); setMessage(draft.message); setConfig(personalization);
+            setStep(3);
+            toast("Your campaign from the tour is ready. Choose who it's sent from and generate the drafts.", "info");
+          }
         }
       } catch (e) { setLoadError(errorMessage(e)); } finally { setLoading(false); }
     })();

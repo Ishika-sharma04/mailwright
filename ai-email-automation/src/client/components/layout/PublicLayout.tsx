@@ -13,6 +13,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <div className="public-links">
           <Link to="/features" className="plain">Features</Link>
           <a href="/#how" className="plain">How it works</a>
+          <Link to="/try" className="plain">Try it</Link>
           <Link to="/privacy" className="plain">Privacy</Link>
         </div>
         <div className="public-cta">
@@ -21,7 +22,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           ) : (
             <>
               <Link to="/login" className="btn btn-outline">Sign in</Link>
-              <Link to="/register" className="btn btn-ink">Free sign up</Link>
+              <Link to="/register" className="btn btn-ink">Sign up</Link>
             </>
           )}
         </div>

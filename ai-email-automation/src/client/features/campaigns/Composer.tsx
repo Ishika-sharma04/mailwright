@@ -26,8 +26,10 @@ const MORE_FIELDS: string[] = [...STANDARD_FIELDS.filter((f) => f !== "email" &&
 // Used for the preview when no real recipient has been chosen yet.
 const DEFAULT_SAMPLE: SampleContact = { first_name: "Alex", last_name: "Rivera", company: "Acme Studio", job_title: "Operations Lead", industry: "Design", email: "alex@example.com" };
 
-export function Composer({ value, onChange, customFields = [], sample, senderName = "You", objective = "" }: {
+export function Composer({ value, onChange, customFields = [], sample, senderName = "You", objective = "", onNeedAccount }: {
   value: ComposerValue; onChange: (v: ComposerValue) => void; customFields?: string[]; sample?: SampleContact | null; senderName?: string; objective?: string;
+  /** Visitors without an account (the "Try it" page): AI buttons ask them to sign in instead of calling the server. */
+  onNeedAccount?: () => void;
 }) {
   const toast = useToast();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -86,6 +88,7 @@ export function Composer({ value, onChange, customFields = [], sample, senderNam
   const transform = async (operation: string, kind: "body" | "subject" = "body") => {
     const text = value[kind];
     if (!text.trim()) return toast("Write something first.", "err");
+    if (onNeedAccount) return onNeedAccount();
     setBusy(operation);
     try {
       const r = await api.post<{ text: string; simulated: boolean }>("/api/ai/transform", { operation, text, tone, kind });
@@ -96,6 +99,7 @@ export function Composer({ value, onChange, customFields = [], sample, senderNam
     } catch (e) { toast(errorMessage(e), "err"); } finally { setBusy(null); }
   };
   const suggest = async () => {
+    if (onNeedAccount) return onNeedAccount();
     setBusy("subjects");
     try {
       const r = await api.post<{ subjects: string[]; simulated: boolean }>("/api/ai/subjects", { body: value.body, currentSubject: value.subject, objective });

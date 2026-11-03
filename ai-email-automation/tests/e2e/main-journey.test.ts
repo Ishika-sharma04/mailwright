@@ -64,7 +64,7 @@ describe("main user journey (browser)", () => {
     await page.goto(base + "/");
     await assert.doesNotReject(page.getByRole("heading", { name: /approved by you/ }).waitFor());
     await shot("01-landing");
-    await page.getByRole("link", { name: "Free sign up" }).first().click();
+    await page.getByRole("link", { name: "Sign up", exact: true }).first().click();
     await page.getByLabel("Your name").fill("Riya Test");
     await page.getByLabel("Email", { exact: true }).fill("riya@test.dev");
     await page.getByLabel("Password", { exact: true }).fill("password123");

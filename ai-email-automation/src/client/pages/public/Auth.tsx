@@ -5,6 +5,7 @@ import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { Link, navigate } from "../../lib/router";
 import type { User } from "../../lib/types";
+import { afterSignInPath } from "../../lib/try-draft";
 
 function AuthCard({ title, children, footer }: { title: string; children: ReactNode; footer: ReactNode }) {
   return (
@@ -43,7 +44,7 @@ export function Login() {
       // we only store the returned user object for display.
       const { user } = await api.post<{ user: User }>("/api/auth/login", { email, password });
       setUser(user);
-      navigate("/app");
+      navigate(afterSignInPath("/app"));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -78,7 +79,7 @@ export function Register() {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const { user } = await api.post<{ user: User }>("/api/auth/register", { ...form, timezone });
       setUser(user);
-      navigate("/app?welcome=1");
+      navigate(afterSignInPath("/app?welcome=1"));
     } catch (err) {
       setFields(fieldErrors(err));
       setError(errorMessage(err));

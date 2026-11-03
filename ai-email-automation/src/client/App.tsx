@@ -24,6 +24,7 @@ import { Automations } from "./pages/app/Automations";
 import { AnalyticsPage } from "./pages/app/Analytics";
 import { Senders } from "./pages/app/Senders";
 import { IntegrationsPage } from "./pages/app/Integrations";
+import { TryPage } from "./pages/public/Try";
 import { SettingsPage } from "./pages/app/Settings";
 import { AdminPage } from "./pages/app/Admin";
 
@@ -38,6 +39,7 @@ interface RouteDef { path: string; page: () => ReactNode; auth?: boolean; guestO
 const ROUTES: RouteDef[] = [
   { path: "/", page: () => <Landing />, title: "Personalised email campaigns" },
   { path: "/features", page: () => <Features />, title: "Features" },
+  { path: "/try", page: () => <TryPage />, title: "Try it" },
   { path: "/login", page: () => <Login />, guestOnly: true, title: "Sign in" },
   { path: "/register", page: () => <Register />, guestOnly: true, title: "Create account" },
   { path: "/privacy", page: () => <Privacy />, title: "Privacy policy" },

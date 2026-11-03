@@ -6,9 +6,9 @@
  * guarded and the default palette is used when nothing is saved.
  */
 export const PALETTES = [
-  { id: "blue", label: "Classic", swatch: ["#1d1d1f", "#f5f5f7"] },
-  { id: "gold", label: "Black & gold", swatch: ["#d4a537", "#14120e"] },
-  { id: "pink", label: "Rose pink", swatch: ["#d6336c", "#fde4ee"] },
+  { id: "blue", label: "Navy & stone", swatch: ["#24456b", "#f4f2ee"] },
+  { id: "sage", label: "Sage", swatch: ["#3f6b57", "#f3f4f0"] },
+  { id: "pink", label: "Rose", swatch: ["#8e3b52", "#f6f1f0"] },
 ] as const;
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
