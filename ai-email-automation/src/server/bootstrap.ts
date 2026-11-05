@@ -23,11 +23,15 @@ export function bootstrap(databasePath = config.DATABASE_PATH): void {
 /** One account to (re)create at startup: the admin from ADMIN_*, or a TEAM_MEMBERS entry. */
 interface ConfiguredAccount { email: string; password: string; name: string; scriptUrl: string; scriptKey: string }
 
-/** Parse TEAM_MEMBERS: "email | password | name | script URL | script key", one per line or ";"-separated. */
+/**
+ * Parse TEAM_MEMBERS: "email | password | name | script URL | script key", one person per
+ * line or ";"-separated. A line break that does NOT start a new "email |" entry is treated
+ * as part of the same entry, so a long value that wrapped onto two lines still works.
+ */
 export function parseTeamMembers(raw: string): ConfiguredAccount[] {
   return raw
-    .split(/[\n;]+/)
-    .map((line) => line.split("|").map((p) => p.trim()))
+    .split(/;|\r?\n(?=\s*[^\s|@]+@[^\s|]+\s*\|)/)
+    .map((entry) => entry.replace(/\s*\r?\n\s*/g, " ").split("|").map((p) => p.trim()))
     .filter(([email, password]) => email && password)
     .map(([email, password, name = "", scriptUrl = "", scriptKey = ""]) => ({ email: email.toLowerCase(), password, name, scriptUrl, scriptKey }));
 }

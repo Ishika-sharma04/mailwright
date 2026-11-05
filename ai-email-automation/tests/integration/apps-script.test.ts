@@ -18,7 +18,7 @@ import { AppsScriptConnectSchema, connectAppsScript, getSenderRecord, listSender
 import { runWorkerOnce } from "../../src/server/modules/queue/worker";
 import { appsScriptSource } from "../../src/shared/apps-script";
 import { freshDatabase, jobStatuses, makeUser, queuedCampaign } from "../helpers/fixtures";
-import { config } from "../../src/server/config";
+import { config, loadConfig } from "../../src/server/config";
 import { ensureConfiguredAccount, parseTeamMembers } from "../../src/server/bootstrap";
 import { authenticate, registerUser } from "../../src/server/modules/auth/auth.service";
 
@@ -156,6 +156,12 @@ describe("Gmail via Apps Script sender", () => {
       { email: "a@x.com", password: "pw-12345678", name: "Ann", scriptUrl: "", scriptKey: "" },
       { email: "b@x.com", password: "pw-87654321", name: "", scriptUrl: "", scriptKey: "" },
     ]);
+    // A long value that wrapped onto a second line in the hosting dashboard stays one entry.
+    assert.deepEqual(parseTeamMembers("h@gmail.com | pw-12345678 | Harshita |\nhttps://script.google.com/macros/s/abc/exec | KEY1"), [
+      { email: "h@gmail.com", password: "pw-12345678", name: "Harshita", scriptUrl: "https://script.google.com/macros/s/abc/exec", scriptKey: "KEY1" },
+    ]);
+    // The typo TEAM_MEMBER (no S) is accepted too.
+    assert.equal(loadConfig({ TEAM_MEMBER: "x@y.com | pw-12345678", TEAM_MEMBERS: undefined }).TEAM_MEMBERS, "x@y.com | pw-12345678");
     // She signed up herself first, with another password, before being added to TEAM_MEMBERS.
     await registerUser({ name: "Harshita", email: "harshita@gmail.com", password: "her-own-old-pass" });
     Object.assign(config, { TEAM_MEMBERS: `harshita@gmail.com | harshita-pass-1 | Harshita | ${URL_} | ${KEY}` });

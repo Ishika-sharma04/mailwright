@@ -113,6 +113,8 @@ export type AppConfig = z.infer<typeof ConfigSchema> & {
 export function loadConfig(overrides: Record<string, string | undefined> = {}): AppConfig {
   // Treat "KEY=" (empty) in .env the same as not set, so optional values fall back to defaults.
   const env = Object.fromEntries(Object.entries({ ...process.env, ...overrides }).filter(([, v]) => v !== ""));
+  // Forgive the easy typo "TEAM_MEMBER" (no S).
+  if (!env.TEAM_MEMBERS && env.TEAM_MEMBER) env.TEAM_MEMBERS = env.TEAM_MEMBER;
   const parsed = ConfigSchema.safeParse(env);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
