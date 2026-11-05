@@ -41,6 +41,16 @@ export function appsScriptCredential(account: SenderAccountRecord): AppsScriptCr
 export async function callAppsScript(cred: AppsScriptCredential, body: Record<string, unknown>, timeoutMs: number): Promise<ScriptReply> {
   const res = await fetchWithTimeout(cred.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key: cred.key }) }, timeoutMs);
   const text = await res.text();
+  // Google answers with its own HTML page (not our script's JSON) when the link is wrong or not shared publicly.
+  if (!res.ok && /^\s*</.test(text)) {
+    if (res.status === 404) throw new ProviderError("auth", "Google could not find this Apps Script link (404). Copy the Web app URL again from Deploy → Manage deployments — it must end with /exec.");
+    if (res.status === 401 || res.status === 403) {
+      throw new ProviderError(
+        "auth",
+        `Google refused access to the script (${res.status}). In Apps Script open Deploy → Manage deployments → edit, and set "Who has access" to "Anyone" (not "Anyone within your company" or "Only myself"), then deploy a new version. Company (Google Workspace) accounts may not offer "Anyone" — then your Workspace admin must allow it, or use a personal Gmail.`,
+      );
+    }
+  }
   if (!res.ok) throw classifyHttpError(res.status, text, res.headers.get("retry-after"));
   try {
     return JSON.parse(text) as ScriptReply;

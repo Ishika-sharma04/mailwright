@@ -28,12 +28,13 @@ const GMAIL = "me@gmail.com";
 
 /** Behaves like the deployed script in shared/apps-script.ts. */
 function fakeScript() {
-  const state = { sent: [] as Record<string, string>[], mode: "normal" as "normal" | "signin" | "timeout", repliedFrom: new Set<string>() };
+  const state = { sent: [] as Record<string, string>[], mode: "normal" as "normal" | "signin" | "timeout" | "forbidden", repliedFrom: new Set<string>() };
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     assert.equal(String(input), URL_, "only the saved script URL is called");
     if (state.mode === "timeout") throw Object.assign(new Error("aborted"), { name: "AbortError" });
     if (state.mode === "signin") return new Response("<html>Sign in – Google Accounts</html>", { status: 200 });
+    if (state.mode === "forbidden") return new Response("<!DOCTYPE html><html><head><script nonce=x>window['ppConfig']={}</script></head></html>", { status: 403 });
     const req = JSON.parse(String(init?.body));
     const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 });
     if (req.key !== KEY) return json({ ok: false, kind: "auth", error: "Wrong key" });
@@ -70,6 +71,8 @@ describe("Gmail via Apps Script sender", () => {
     await assert.rejects(connectAppsScript(user.id, { url: URL_, key: "x".repeat(32), displayName: "" }), /rejected the secret key/);
     fake.state.mode = "signin";
     await assert.rejects(connectAppsScript(user.id, { url: URL_, key: KEY, displayName: "" }), /Who has access: Anyone/);
+    fake.state.mode = "forbidden"; // e.g. a company account shared only inside the company
+    await assert.rejects(connectAppsScript(user.id, { url: URL_, key: KEY, displayName: "" }), (e: Error) => /Google refused access to the script (403)/.test(e.message) && !e.message.includes("<!DOCTYPE"));
     assert.equal(one("SELECT 1 FROM sender_accounts WHERE provider = 'apps_script'"), undefined);
   });
 
