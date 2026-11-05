@@ -72,7 +72,7 @@ describe("Gmail via Apps Script sender", () => {
     fake.state.mode = "signin";
     await assert.rejects(connectAppsScript(user.id, { url: URL_, key: KEY, displayName: "" }), /Who has access: Anyone/);
     fake.state.mode = "forbidden"; // e.g. a company account shared only inside the company
-    await assert.rejects(connectAppsScript(user.id, { url: URL_, key: KEY, displayName: "" }), (e: Error) => /Google refused access to the script (403)/.test(e.message) && !e.message.includes("<!DOCTYPE"));
+    await assert.rejects(connectAppsScript(user.id, { url: URL_, key: KEY, displayName: "" }), (e: Error) => e.message.includes("Google refused access to the script (403)") && e.message.includes('"Anyone"') && !e.message.includes("<!DOCTYPE"));
     assert.equal(one("SELECT 1 FROM sender_accounts WHERE provider = 'apps_script'"), undefined);
   });
 
