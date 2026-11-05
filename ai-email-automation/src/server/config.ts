@@ -67,7 +67,11 @@ const ConfigSchema = z.object({
    * The ONE email address that gets the admin dashboard (e.g. "you@company.com").
    * Nobody else can ever become admin. Empty = no admin dashboard at all.
    */
-  ADMIN_EMAIL: z.union([z.literal(""), z.string().trim().email("ADMIN_EMAIL must be a single email address")]).default(""),
+  ADMIN_EMAIL: z
+    .string()
+    .trim()
+    .default("")
+    .refine((v) => v === "" || v.split(",").every((e) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e.trim())), "ADMIN_EMAIL must be one email address, or several separated by commas"),
   /**
    * Optional: create the ADMIN_EMAIL account at startup with this password if it
    * does not exist yet (never changes an existing password). Useful on hosts whose
@@ -97,7 +101,14 @@ const ConfigSchema = z.object({
   SESSION_DAYS: z.coerce.number().int().positive().default(14),
 });
 
-export type AppConfig = z.infer<typeof ConfigSchema> & { APP_SECRET: string; isSecureCookie: boolean; adminEmail: string | null };
+export type AppConfig = z.infer<typeof ConfigSchema> & {
+  APP_SECRET: string;
+  isSecureCookie: boolean;
+  /** The main admin: the first ADMIN_EMAIL address (recreated from ADMIN_PASSWORD at startup). */
+  adminEmail: string | null;
+  /** Further admins: any other ADMIN_EMAIL addresses, comma-separated. */
+  extraAdminEmails: string[];
+};
 
 export function loadConfig(overrides: Record<string, string | undefined> = {}): AppConfig {
   // Treat "KEY=" (empty) in .env the same as not set, so optional values fall back to defaults.
@@ -121,15 +132,24 @@ export function loadConfig(overrides: Record<string, string | undefined> = {}): 
     ...cfg,
     APP_SECRET: secret,
     isSecureCookie: cfg.APP_URL.startsWith("https://"),
-    adminEmail: cfg.ADMIN_EMAIL ? cfg.ADMIN_EMAIL.trim().toLowerCase() : null,
+    ...splitAdmins(cfg.ADMIN_EMAIL),
   };
+}
+
+function splitAdmins(raw: string): { adminEmail: string | null; extraAdminEmails: string[] } {
+  const list = [...new Set(raw.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  return { adminEmail: list[0] ?? null, extraAdminEmails: list.slice(1) };
 }
 
 export const config: AppConfig = loadConfig();
 
+/** Every admin address (main admin first). */
+export const adminEmails = (): string[] => [config.adminEmail, ...config.extraAdminEmails].filter((e): e is string => Boolean(e));
+
 /**
- * Is this the administrator? The answer comes ONLY from ADMIN_EMAIL in the
- * server's environment — never from the database or the browser — so the admin
- * cannot be changed from inside the app, and nobody can promote themselves.
+ * Is this an administrator? The answer comes ONLY from ADMIN_EMAIL in the
+ * server's environment (one address, or several separated by commas) — never
+ * from the database or the browser — so admins cannot be changed from inside
+ * the app, and nobody can promote themselves.
  */
-export const isAdminEmail = (email: string): boolean => config.adminEmail !== null && email.trim().toLowerCase() === config.adminEmail;
+export const isAdminEmail = (email: string): boolean => adminEmails().includes(email.trim().toLowerCase());

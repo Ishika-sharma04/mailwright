@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import { freshDatabase, queuedCampaign } from "../helpers/fixtures";
 import { createApp } from "../../src/server/app";
 import { config } from "../../src/server/config";
-import { one } from "../../src/server/db/database";
+import { exec, one } from "../../src/server/db/database";
 import { runWorkerOnce } from "../../src/server/modules/queue/worker";
 import { aiStatus, getAIEngine, saveAISettings } from "../../src/server/ai/ai.service";
 
@@ -63,6 +63,19 @@ describe("Admin dashboard API", () => {
   it("makes only the ADMIN_EMAIL account admin", () => {
     assert.equal(admin.user.role, "admin");
     assert.equal(member.user.role, "user");
+  });
+
+  it("allows several admins when ADMIN_EMAIL lists more than one address", async () => {
+    config.extraAdminEmails = ["zoe@admin-test.dev"];
+    try {
+      const zoe = await signUp("Zoe");
+      assert.equal(zoe.user.role, "admin");
+      assert.equal((await zoe.client.req("GET", "/api/admin/overview")).status, 200, "second admin can open the dashboard");
+      assert.equal((await member.client.req("GET", "/api/admin/overview")).status, 403, "others still cannot");
+    } finally {
+      config.extraAdminEmails = [];
+      exec("DELETE FROM users WHERE email = 'zoe@admin-test.dev'"); // later tests count the users
+    }
   });
 
   it("refuses every admin endpoint to a normal user with 403", async () => {

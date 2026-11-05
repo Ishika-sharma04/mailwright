@@ -22,7 +22,7 @@
  */
 import { statSync } from "node:fs";
 import { z } from "zod";
-import { config } from "../../config";
+import { adminEmails, config } from "../../config";
 import { exec, many, one, tx } from "../../db/database";
 import { badRequest, conflict, notFound } from "../../lib/errors";
 import { now, nowIso } from "../../lib/ids";
@@ -61,7 +61,7 @@ export function overview(q: z.infer<typeof OverviewQuery>) {
     newUsersPrev: count("SELECT COUNT(*) AS n FROM users WHERE created_at >= ? AND created_at < ?", [prevSince, since]),
     activeUsers7d: count("SELECT COUNT(*) AS n FROM users WHERE last_login_at >= ? AND disabled_at IS NULL", [weekAgo]),
     disabledUsers: count("SELECT COUNT(*) AS n FROM users WHERE disabled_at IS NOT NULL"),
-    admins: config.adminEmail && count("SELECT COUNT(*) AS n FROM users WHERE lower(email) = ?", [config.adminEmail]) ? 1 : 0,
+    admins: adminEmails().length ? count(`SELECT COUNT(*) AS n FROM users WHERE lower(email) IN (${adminEmails().map(() => "?").join(",")})`, adminEmails()) : 0,
     contacts: count("SELECT COUNT(*) AS n FROM contacts"),
     campaigns: count("SELECT COUNT(*) AS n FROM campaigns"),
     campaignsInRange: count("SELECT COUNT(*) AS n FROM campaigns WHERE created_at >= ?", [since]),
@@ -218,15 +218,17 @@ export function listUsers(q: z.infer<typeof UsersQuery>) {
   const sqlWhere = where.join(" AND ");
   const total = count(`SELECT COUNT(*) AS n FROM users u WHERE ${sqlWhere}`, params);
   // Counts use correlated sub-queries so one row per user comes back, already summarised.
+  const adminList = adminEmails().length ? adminEmails() : [""];
+  const adminPlaceholders = adminList.map(() => "?").join(",");
   const items = many<Record<string, unknown>>(
-    `SELECT u.id, u.name, u.email, CASE WHEN lower(u.email) = ? THEN 'admin' ELSE 'user' END AS role, u.disabled_at AS disabledAt, u.last_login_at AS lastLoginAt, u.created_at AS createdAt,
+    `SELECT u.id, u.name, u.email, CASE WHEN lower(u.email) IN (${adminPlaceholders}) THEN 'admin' ELSE 'user' END AS role, u.disabled_at AS disabledAt, u.last_login_at AS lastLoginAt, u.created_at AS createdAt,
             (SELECT COUNT(*) FROM contacts c WHERE c.user_id = u.id) AS contacts,
             (SELECT COUNT(*) FROM campaigns c WHERE c.user_id = u.id) AS campaigns,
             (SELECT COUNT(*) FROM email_jobs j WHERE j.user_id = u.id AND j.status = 'sent' AND j.is_simulated = 0) AS sentReal,
             (SELECT COUNT(*) FROM email_jobs j WHERE j.user_id = u.id AND j.status = 'sent' AND j.is_simulated = 1) AS sentSimulated
        FROM users u WHERE ${sqlWhere}
       ORDER BY u.created_at DESC LIMIT ? OFFSET ?`,
-    [config.adminEmail ?? "", ...params, PAGE_SIZE, (q.page - 1) * PAGE_SIZE],
+    [...adminList, ...params, PAGE_SIZE, (q.page - 1) * PAGE_SIZE],
   );
   return { items, total, page: q.page, pageSize: PAGE_SIZE };
 }
