@@ -45,9 +45,14 @@ export async function callAppsScript(cred: AppsScriptCredential, body: Record<st
   try {
     return JSON.parse(text) as ScriptReply;
   } catch {
+    // Company (Google Workspace) links look like script.google.com/a/macros/<domain>/…; their admins
+    // often allow sharing only inside the company, which Mailwright's server cannot use.
+    const workspace = /\/a\/macros\/([^/]+)\//.exec(cred.url)?.[1];
     throw new ProviderError(
       "auth",
-      "The Apps Script did not answer. Check it is deployed as a Web app with \"Execute as: Me\" and \"Who has access: Anyone\", and that you used the /exec link.",
+      workspace
+        ? `The Apps Script did not answer. This is a company (${workspace}) Google account: the deployment's "Who has access" must be "Anyone" — "Anyone within ${workspace}" does not work. If "Anyone" is not in the list, your Google Workspace admin has turned it off; ask them to allow it, or use a personal Gmail for the script.`
+        : "The Apps Script did not answer. Check it is deployed as a Web app with \"Execute as: Me\" and \"Who has access: Anyone\", and that you used the /exec link.",
     );
   }
 }
