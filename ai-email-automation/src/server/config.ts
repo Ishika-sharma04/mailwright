@@ -78,6 +78,13 @@ const ConfigSchema = z.object({
   /** Optional: connect this Apps Script sender to the admin account at startup (see README → Gmail via Apps Script). */
   APPS_SCRIPT_URL: z.string().trim().default(""),
   APPS_SCRIPT_KEY: z.string().trim().default(""),
+  /**
+   * Optional: team members recreated at startup like the admin (for hosts whose
+   * database is wiped on restart). One person per line (or separated by ";"):
+   *   email | password | name | Apps Script URL | Apps Script key
+   * The last two are optional. Existing accounts and senders are never changed.
+   */
+  TEAM_MEMBERS: z.string().default(""),
   /** Set to true only when running behind your own reverse proxy (see README → Making it live). */
   TRUST_PROXY: boolish.default("false"),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(2000),

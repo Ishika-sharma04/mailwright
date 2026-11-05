@@ -78,7 +78,7 @@ export async function authenticate(input: z.infer<typeof LoginSchema>, ip?: stri
   );
   // Always run a hash comparison (even for unknown users) to keep timing similar.
   const ok = row ? await verifyPassword(input.password, row.password_hash) : await verifyPassword(input.password, DUMMY_HASH);
-  if (!row || !ok) throw new AppError(401, "INVALID_CREDENTIALS", "Incorrect email or password.");
+  if (!row || !ok) throw new AppError(401, "INVALID_CREDENTIALS", "That email and password don't match an account. Check for typos, or create an account if you haven't signed up yet.");
   // Checked only AFTER the password is correct, so this message can't be used to discover accounts.
   if (row.disabled_at) throw new AppError(403, "ACCOUNT_DISABLED", "This account has been disabled. Contact the administrator.");
   const role: "user" | "admin" = isAdminEmail(row.email) ? "admin" : "user";

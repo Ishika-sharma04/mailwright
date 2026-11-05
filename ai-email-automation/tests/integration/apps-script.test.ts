@@ -19,7 +19,7 @@ import { runWorkerOnce } from "../../src/server/modules/queue/worker";
 import { appsScriptSource } from "../../src/shared/apps-script";
 import { freshDatabase, jobStatuses, makeUser, queuedCampaign } from "../helpers/fixtures";
 import { config } from "../../src/server/config";
-import { ensureConfiguredAccount } from "../../src/server/bootstrap";
+import { ensureConfiguredAccount, parseTeamMembers } from "../../src/server/bootstrap";
 import { authenticate } from "../../src/server/modules/auth/auth.service";
 
 const URL_ = "https://script.google.com/macros/s/AKfycbx_fake_deployment_id_1234567890/exec";
@@ -147,6 +147,23 @@ describe("Gmail via Apps Script sender", () => {
       await authenticate({ email: "boss@gmail.com", password: "boss-password-1" });
     } finally {
       Object.assign(config, { adminEmail: null, ADMIN_PASSWORD: "", ADMIN_NAME: "", APPS_SCRIPT_URL: "", APPS_SCRIPT_KEY: "" });
+    }
+  });
+
+  it("recreates team members from TEAM_MEMBERS, each with their own sender", async () => {
+    assert.deepEqual(parseTeamMembers(" a@x.com | pw-12345678 | Ann ;\nb@x.com|pw-87654321\n\n"), [
+      { email: "a@x.com", password: "pw-12345678", name: "Ann", scriptUrl: "", scriptKey: "" },
+      { email: "b@x.com", password: "pw-87654321", name: "", scriptUrl: "", scriptKey: "" },
+    ]);
+    Object.assign(config, { TEAM_MEMBERS: `harshita@gmail.com | harshita-pass-1 | Harshita | ${URL_} | ${KEY}` });
+    try {
+      await ensureConfiguredAccount();
+      await ensureConfiguredAccount(); // second start: nothing duplicated
+      const user = await authenticate({ email: "harshita@gmail.com", password: "harshita-pass-1" });
+      assert.equal(user.role, "user", "team members are not admins");
+      assert.equal(listSenders(user.id).filter((x) => x.provider === "apps_script").length, 1);
+    } finally {
+      Object.assign(config, { TEAM_MEMBERS: "" });
     }
   });
 
