@@ -188,3 +188,65 @@ export async function getAccessToken(account: SenderAccountRecord): Promise<stri
   );
   return tok.access_token;
 }
+
+// ------------------------------------------------------- setup check (admin) ---
+
+export interface SetupStep { name: string; ok: boolean; detail: string }
+
+/** Google's error pages carry the reason base64-encoded in ?authError=…; pull the readable text out. */
+function googleAuthError(location: string): string | null {
+  const raw = new URL(location, "https://accounts.google.com").searchParams.get("authError");
+  if (!raw) return null;
+  const text = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
+  const parts = text.split(/[\x00-\x1f]+/).map((s) => s.replace(/[^\x20-\x7e]/g, "").trim()).filter((s) => s.length > 3);
+  return parts.slice(0, 2).join(": ") || "unknown error";
+}
+
+/**
+ * Ask Google whether this server's Gmail sign-in settings work, without signing
+ * anyone in: (1) values present and well-formed, (2) the consent page accepts the
+ * client ID and redirect URI, (3) the token endpoint accepts the client secret
+ * (a dummy code must fail with "invalid_grant", not "invalid_client").
+ * Secrets are never returned; the client ID is shown shortened.
+ */
+export async function checkGoogleSetup(): Promise<{ ok: boolean; redirectUri: string; appUrl: string; clientIdPreview: string; steps: SetupStep[] }> {
+  const id = config.GOOGLE_CLIENT_ID ?? "";
+  const secret = config.GOOGLE_CLIENT_SECRET ?? "";
+  const redirectUri = callbackUrl("gmail");
+  const steps: SetupStep[] = [];
+  const clientIdPreview = id ? `${id.slice(0, 10)}…${id.slice(-28)}` : "(not set)";
+
+  steps.push({ name: "Settings present", ok: Boolean(id && secret), detail: id && secret ? "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set." : `Missing on the server: ${[!id && "GOOGLE_CLIENT_ID", !secret && "GOOGLE_CLIENT_SECRET"].filter(Boolean).join(" and ")}. Add them in Render → Environment.` });
+  const idProblem = !id ? "" : /\s|["']/.test(id) ? "contains spaces or quotes — paste only the ID itself" : id.startsWith("GOCSPX-") ? "is the client SECRET — the ID ends with .apps.googleusercontent.com" : !id.endsWith(".apps.googleusercontent.com") ? "does not end with .apps.googleusercontent.com — copy the Client ID again" : "";
+  const secretProblem = !secret ? "" : /\s|["']/.test(secret) ? "contains spaces or quotes" : secret.endsWith(".apps.googleusercontent.com") ? "is the client ID — the secret starts with GOCSPX-" : "";
+  if (id || secret) steps.push({ name: "Values look right", ok: !idProblem && !secretProblem, detail: [idProblem && `GOOGLE_CLIENT_ID ${idProblem}.`, secretProblem && `GOOGLE_CLIENT_SECRET ${secretProblem}.`].filter(Boolean).join(" ") || "Format is correct." });
+  if (!/^https:\/\//.test(config.APP_URL)) steps.push({ name: "APP_URL", ok: false, detail: `APP_URL is "${config.APP_URL}". On Render set it to your site address, e.g. https://mailwright.onrender.com (Google needs https).` });
+
+  if (id && !idProblem) {
+    const url = `${SPECS.gmail.authUrl}?${new URLSearchParams({ client_id: id, redirect_uri: redirectUri, response_type: "code", scope: SPECS.gmail.scopes.join(" "), access_type: "offline" })}`;
+    try {
+      const res = await fetchWithTimeout(url, { redirect: "manual" }, 15000);
+      const location = res.headers.get("location") ?? "";
+      const err = location ? googleAuthError(location) : null;
+      const hint = !err ? "" : /invalid_client/i.test(err) ? " Google doesn't know this Client ID: copy it again from Google Cloud → Clients, and check it is from the same project." : /redirect_uri/i.test(err) ? ` Add exactly ${redirectUri} under "Authorised redirect URIs" in the Google client and save (it can take a few minutes).` : "";
+      steps.push({ name: "Client ID and redirect URI", ok: !err && res.status < 400, detail: err ? `Google said: ${err.replace(/\.+$/, "")}.${hint}` : res.status >= 400 ? `Google answered ${res.status}.` : "Google accepts the Client ID and the redirect URI." });
+    } catch (e) {
+      steps.push({ name: "Client ID and redirect URI", ok: false, detail: `Could not reach Google: ${(e as Error).message}` });
+    }
+  }
+  if (id && secret && !idProblem && !secretProblem) {
+    try {
+      const res = await fetchWithTimeout(SPECS.gmail.tokenUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "authorization_code", code: "setup-check", client_id: id, client_secret: secret, redirect_uri: redirectUri }),
+      }, 15000);
+      const body = (await res.json().catch(() => ({}))) as { error?: string; error_description?: string };
+      const ok = body.error === "invalid_grant"; // the dummy code is rejected, which proves the ID + secret were accepted
+      steps.push({ name: "Client secret", ok, detail: ok ? "Google accepts the client secret." : `Google said: ${body.error ?? res.status}${body.error_description ? ` (${body.error_description})` : ""}. Copy the secret again (Google Cloud → Clients → your client → Add secret if it is hidden).` });
+    } catch (e) {
+      steps.push({ name: "Client secret", ok: false, detail: `Could not reach Google: ${(e as Error).message}` });
+    }
+  }
+  return { ok: steps.every((s) => s.ok), redirectUri, appUrl: config.APP_URL, clientIdPreview, steps };
+}

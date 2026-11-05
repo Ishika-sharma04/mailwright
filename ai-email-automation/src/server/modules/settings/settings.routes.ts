@@ -10,6 +10,7 @@ import { aiStatus } from "../../ai/ai.service";
 import { listAudit } from "../audit/audit.service";
 import { AnalyticsQuery, dashboardSummary, getAnalytics } from "../analytics/analytics.service";
 import { providerOverview } from "../senders/senders.service";
+import { checkGoogleSetup } from "../../email/oauth";
 import * as suppression from "../suppression/suppression.service";
 import { getSettings, SettingsSchema, updateSettings } from "./settings.service";
 
@@ -50,6 +51,9 @@ export function registerSettingsRoutes(r: Router): void {
     },
     tracking: { opens: false, clicks: false },
   }), { admin: true }); // server setup details are only for the admin
+
+  // Ask Google whether the "Continue with Google" settings work (admin only; secrets never returned).
+  r.post("/api/integrations/google-check", () => checkGoogleSetup(), { admin: true });
 
   // ---- Public unsubscribe page (recipients are not users, so no login) ----
   const page = (title: string, body: string) =>
