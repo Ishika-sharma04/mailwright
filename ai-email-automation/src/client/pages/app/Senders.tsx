@@ -189,7 +189,15 @@ function scriptKey(): string {
  */
 function AppsScriptConnect({ defaultName, onConnected }: { defaultName: string; onConnected: () => void }) {
   const toast = useToast();
-  const [key] = useState(scriptKey);
+  // Editable, so a script copied on one device can be connected from another:
+  // paste the value of KEY from line 4 of the script.
+  const [key, setKey] = useState(scriptKey);
+  const changeKey = (v: string) => {
+    // Accept the bare key, "…" with quotes, or the whole line `const KEY = "…";`.
+    const k = v.trim().replace(/^const\s+KEY\s*=\s*/, "").replace(/^["']|["'];?$/g, "");
+    setKey(k);
+    try { localStorage.setItem("mailwright.appsScriptKey", k); } catch { /* not remembered */ }
+  };
   const [form, setForm] = useState({ url: "", displayName: defaultName });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -232,7 +240,7 @@ function AppsScriptConnect({ defaultName, onConnected }: { defaultName: string; 
             <li>Allow access. If Google says <i>"Google hasn't verified this app"</i>, click <b>Advanced → Go to … (unsafe)</b> — it is your own script.</li>
             <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it here.</li>
           </ol>
-          <p className="small muted">The script contains a secret key made for you, so only Mailwright can use it. Don't share the script or the link.</p>
+          <p className="small muted">The script contains a secret key made for you, so only Mailwright can use it. Don't share the script, the key or the link. Connecting from a different device? Paste the key from line 4 of your script into <b>Secret key</b>.</p>
         </details>
       </div>
       <form className="stack" onSubmit={connect} style={{ gap: 12 }}>
@@ -244,6 +252,8 @@ function AppsScriptConnect({ defaultName, onConnected }: { defaultName: string; 
           <textarea className="input" readOnly rows={6} value={code} aria-label="Apps Script code" style={{ fontFamily: "var(--mono)", fontSize: "0.8rem" }} onFocus={(e) => e.currentTarget.select()} />
         </div>
         <TextField label="Web app URL" required placeholder="https://script.google.com/macros/s/…/exec" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+        <TextField label="Secret key" required value={key} onChange={(e) => changeKey(e.target.value)} style={{ fontFamily: "var(--mono)" }}
+          hint={<>Must match line 4 of your script: <code>const KEY = "…";</code>. Set up the script on another device? Paste its key here.</>} />
         <p className="small muted">Recipients see your account name: <b>{defaultName || "—"}</b>. Change it in Settings.</p>
         {error && <Callout tone="err">{error}</Callout>}
         <div><Button type="submit" variant="primary" loading={busy}>{busy ? "Checking…" : "Connect"}</Button></div>
