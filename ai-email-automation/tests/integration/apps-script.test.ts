@@ -20,7 +20,7 @@ import { appsScriptSource } from "../../src/shared/apps-script";
 import { freshDatabase, jobStatuses, makeUser, queuedCampaign } from "../helpers/fixtures";
 import { config } from "../../src/server/config";
 import { ensureConfiguredAccount, parseTeamMembers } from "../../src/server/bootstrap";
-import { authenticate } from "../../src/server/modules/auth/auth.service";
+import { authenticate, registerUser } from "../../src/server/modules/auth/auth.service";
 
 const URL_ = "https://script.google.com/macros/s/AKfycbx_fake_deployment_id_1234567890/exec";
 const KEY = "0123456789abcdef0123456789abcdef";
@@ -141,10 +141,11 @@ describe("Gmail via Apps Script sender", () => {
       const senders = listSenders(user.id).filter((x) => x.provider === "apps_script");
       assert.equal(senders.length, 1);
       assert.equal(senders[0].isDefault, true);
-      // An existing account keeps its own password.
+      // The password in the server settings always wins, even for an existing account.
       Object.assign(config, { ADMIN_PASSWORD: "a-different-password" });
       await ensureConfiguredAccount();
-      await authenticate({ email: "boss@gmail.com", password: "boss-password-1" });
+      await authenticate({ email: "boss@gmail.com", password: "a-different-password" });
+      await assert.rejects(authenticate({ email: "boss@gmail.com", password: "boss-password-1" }));
     } finally {
       Object.assign(config, { adminEmail: null, ADMIN_PASSWORD: "", ADMIN_NAME: "", APPS_SCRIPT_URL: "", APPS_SCRIPT_KEY: "" });
     }
@@ -155,6 +156,8 @@ describe("Gmail via Apps Script sender", () => {
       { email: "a@x.com", password: "pw-12345678", name: "Ann", scriptUrl: "", scriptKey: "" },
       { email: "b@x.com", password: "pw-87654321", name: "", scriptUrl: "", scriptKey: "" },
     ]);
+    // She signed up herself first, with another password, before being added to TEAM_MEMBERS.
+    await registerUser({ name: "Harshita", email: "harshita@gmail.com", password: "her-own-old-pass" });
     Object.assign(config, { TEAM_MEMBERS: `harshita@gmail.com | harshita-pass-1 | Harshita | ${URL_} | ${KEY}` });
     try {
       await ensureConfiguredAccount();
