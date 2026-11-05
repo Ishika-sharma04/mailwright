@@ -24,6 +24,16 @@ export const PersonalizationConfigSchema = z.object({
   avoidPhrases: z.array(z.string().max(80)).max(30).default([]),
   /** Which contact fields the AI may use. Nothing else is sent to the AI provider. */
   fields: z.array(z.string().max(40)).max(30).default(["first_name", "company", "job_title", "industry"]),
+  /**
+   * Send the template exactly as written: placeholders are filled, nothing is
+   * rewritten by AI. Used for emails with terms and amounts, such as the
+   * influencer onboarding confirmation.
+   */
+  exact: z.boolean().default(false),
+  /** Values entered once for the whole campaign, e.g. { brand, deliverables, product }. */
+  fixedValues: z.record(z.string().max(2000)).default({}).refine((o) => Object.keys(o).length <= 20, "Too many fields."),
+  /** Values entered per recipient, keyed by contact id, e.g. { "<contactId>": { commercial: "5000" } }. */
+  recipientValues: z.record(z.record(z.string().max(500))).default({}).refine((o) => Object.keys(o).length <= 5000, "Too many recipients."),
 });
 export type PersonalizationConfig = z.infer<typeof PersonalizationConfigSchema>;
 

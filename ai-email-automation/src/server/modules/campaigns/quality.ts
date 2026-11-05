@@ -86,7 +86,7 @@ export function checkDraft(d: DraftCheckInput): QualityIssue[] {
   if (/\[[A-Z][^\]\n]{3,80}\]/.test(d.body)) add("error", "template_instruction_left", "The body still contains template instruction text in [square brackets].");
 
   const words = wordCount(d.body);
-  if (words > d.config.maxWords * 1.2) add("warning", "too_long", `The body has ${words} words; your target is ${d.config.maxWords}.`);
+  if (!d.config.exact && words > d.config.maxWords * 1.2) add("warning", "too_long", `The body has ${words} words; your target is ${d.config.maxWords}.`);
   if (d.subject.length > 90) add("warning", "long_subject", `The subject is ${d.subject.length} characters; most inboxes cut off around 60–90.`);
 
   // --- Links ----------------------------------------------------------------

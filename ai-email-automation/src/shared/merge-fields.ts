@@ -26,6 +26,25 @@ export const STANDARD_FIELDS = [
 /** Fields filled by the system rather than from the contact. */
 export const SYSTEM_FIELDS = ["sender_name", "unsubscribe_url"] as const;
 
+/**
+ * Fields a template can ask for that are not stored on the contact (e.g. the
+ * influencer onboarding confirmation). The user fills them in the campaign
+ * wizard; they are kept in the campaign's settings (PersonalizationConfig).
+ *   CAMPAIGN_FIELDS  — entered once, the same for every recipient.
+ *   RECIPIENT_FIELDS — entered separately for each recipient.
+ */
+export const CAMPAIGN_FIELDS = ["brand", "deliverables", "product"] as const;
+export const RECIPIENT_FIELDS = ["commercial"] as const;
+
+/** Which campaign-level and per-recipient fields a subject/body uses. */
+export function campaignFieldsIn(text: string): { once: string[]; perRecipient: string[] } {
+  const names = new Set(extractPlaceholders(text).map((p) => p.name));
+  return {
+    once: CAMPAIGN_FIELDS.filter((f) => names.has(f)),
+    perRecipient: RECIPIENT_FIELDS.filter((f) => names.has(f)),
+  };
+}
+
 export const FIELD_LABELS: Record<string, string> = {
   first_name: "First name",
   last_name: "Last name",
@@ -37,6 +56,10 @@ export const FIELD_LABELS: Record<string, string> = {
   website: "Website",
   sender_name: "Your name",
   unsubscribe_url: "Unsubscribe link",
+  brand: "Brand",
+  deliverables: "Deliverables",
+  product: "Product",
+  commercial: "Commercial",
 };
 
 const PLACEHOLDER = /\{\{\s*([^{}|]*?)\s*(?:\|\s*([^{}]*?)\s*)?\}\}/g;
@@ -71,7 +94,7 @@ export function placeholderSyntaxErrors(text: string): string[] {
 
 /** Placeholders whose field is neither standard, system, nor one of `customFields`. */
 export function unknownPlaceholders(text: string, customFields: string[] = []): string[] {
-  const allowed = new Set<string>([...STANDARD_FIELDS, ...SYSTEM_FIELDS, ...customFields.map((f) => f.toLowerCase())]);
+  const allowed = new Set<string>([...STANDARD_FIELDS, ...SYSTEM_FIELDS, ...CAMPAIGN_FIELDS, ...RECIPIENT_FIELDS, ...customFields.map((f) => f.toLowerCase())]);
   return [...new Set(extractPlaceholders(text).map((p) => p.name).filter((n) => VALID_NAME.test(n) && !allowed.has(n)))];
 }
 

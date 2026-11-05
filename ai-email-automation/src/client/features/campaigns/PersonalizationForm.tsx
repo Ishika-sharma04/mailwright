@@ -60,7 +60,8 @@ export function PersonalizationForm({ campaignId, instructions, onInstructions, 
     setBusy(true);
     try {
       const r = await api.post<{ config: PersonalizationConfig; notes: string[]; simulated: boolean }>(`/api/campaigns/${campaignId}/interpret`, { instructions });
-      onConfig(r.config);
+      // Keep what was typed in the wizard; the brief only proposes writing settings.
+      onConfig({ ...r.config, exact: config.exact, fixedValues: config.fixedValues, recipientValues: config.recipientValues });
       setNotes(r.notes);
       setSimulated(r.simulated);
       toast("Settings filled in from your description — check them below.");

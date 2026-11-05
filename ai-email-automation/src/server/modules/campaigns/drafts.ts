@@ -102,6 +102,8 @@ export function evaluate(
     ctx.config.extraInstructions,
     contact.first_name, contact.last_name, contact.company, contact.job_title, contact.industry, contact.website, contact.notes,
     ...Object.values(customFields(contact)),
+    ...Object.values(ctx.config.fixedValues),
+    ...Object.values(ctx.config.recipientValues[contact.id] ?? {}),
   ].join("\n");
   return checkDraft({
     subject,
@@ -133,11 +135,32 @@ export interface BuiltDraft {
 
 /** Produce a personalised draft for one contact. Never throws for AI failures. */
 export async function buildDraft(ctx: GenerationContext, contact: ContactRow, step: StepContent, extraInstruction = ""): Promise<BuiltDraft> {
-  const data = contactMergeData({ ...contact, custom_fields: customFields(contact) }, ctx.senderName);
+  // Contact fields, then values typed into the wizard: once for the campaign, then per recipient.
+  const data = {
+    ...contactMergeData({ ...contact, custom_fields: customFields(contact) }, ctx.senderName),
+    ...ctx.config.fixedValues,
+    ...ctx.config.recipientValues[contact.id],
+  };
   const original = {
     subject: renderTemplate(step.subject, data),
     body: renderTemplate(step.body, data),
   };
+
+  // Exact templates (terms, amounts): fill the fields and stop — no AI rewriting.
+  if (ctx.config.exact) {
+    const missingInfo = [...original.subject.missing, ...original.body.missing].map((f) => `No value for {{${f}}}.`);
+    return {
+      subject: original.subject.output,
+      body: original.body.output,
+      originalSubject: original.subject.output,
+      originalBody: original.body.output,
+      summary: "Sent exactly as written, with the details you entered filled in.",
+      fieldsUsed: [...new Set([...original.subject.used, ...original.body.used])],
+      issues: evaluate(ctx, contact, step, original.subject.output, original.body.output, false, missingInfo),
+      generatedBy: "template",
+      simulated: false,
+    };
+  }
 
   // PRIVACY: send only fields the user allowed; never the email address.
   const recipient: Record<string, string> = {};

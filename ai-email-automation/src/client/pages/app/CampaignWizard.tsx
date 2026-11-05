@@ -19,7 +19,8 @@ import { Link, navigate, useRoute } from "../../lib/router";
 import type { AiStatus, Campaign, Contact, ContactList, Sender, Template } from "../../lib/types";
 import { clearTryDraft, loadTryDraft } from "../../lib/try-draft";
 import { DEFAULT_PERSONALIZATION, type PersonalizationConfig } from "../../../shared/personalization";
-import { placeholderSyntaxErrors } from "../../../shared/merge-fields";
+import { campaignFieldsIn, placeholderSyntaxErrors, renderTemplate } from "../../../shared/merge-fields";
+import { DetailsCheck, DetailsForm, missingDetails } from "../../features/campaigns/CampaignDetails";
 import { emailFormatError, normalizeEmail, splitPastedEmails } from "../../../shared/email-validation";
 
 // The five wizard steps, in order. `step` (below) is an index into this array.
@@ -71,6 +72,9 @@ export function CampaignWizard() {
   const [quickResult, setQuickResult] = useState<{ added: number; problems: string[] } | null>(null);
   const [quickBusy, setQuickBusy] = useState(false);
   const [listFilter, setListFilter] = useState("");
+  // Ticked on the last step after checking every name, deliverable, product and commercial.
+  const [detailsApproved, setDetailsApproved] = useState(false);
+  useEffect(() => setDetailsApproved(false), [step]);
 
   useEffect(() => {
     (async () => {
@@ -140,6 +144,12 @@ export function CampaignWizard() {
   const eligible = (c: Contact) => c.status === "active" && !c.suppressed;
   // Used by the composer preview so you see the message filled in for a real recipient.
   const firstRecipient = contacts.find((c) => selected.has(c.id));
+  // Details the message asks for that are not on the contact ({{brand}}, {{deliverables}},
+  // {{product}} once; {{commercial}} per person). Such templates are sent exactly as written.
+  const detailFields = useMemo(() => campaignFieldsIn(`${message.subject}
+${message.body}`), [message]);
+  const hasDetails = detailFields.once.length + detailFields.perRecipient.length > 0;
+  const chosen = contacts.filter((c) => selected.has(c.id) && eligible(c) && !excluded.some((x) => normalizeEmail(x.email) === normalizeEmail(c.email)));
 
   // Wrapper for every server action on this page: shows a spinner (busy), clears
   // the previous error, and turns any thrown error into the red message at the top.
@@ -215,7 +225,15 @@ export function CampaignWizard() {
       if (!message.subject.trim() || !message.body.trim()) throw new Error("Add a subject and a message.");
       const syntax = [...placeholderSyntaxErrors(message.subject), ...placeholderSyntaxErrors(message.body)];
       if (syntax.length) throw new Error(syntax[0]);
-      await api.patch(`/api/campaigns/${id}`, { subjectTemplate: message.subject, bodyTemplate: message.body, templateId, instructions, personalization: config });
+      if (hasDetails) {
+        const problems = missingDetails(detailFields, config, chosen);
+        if (problems.length) throw new Error(problems[0]);
+      }
+      // Keep values only for people still in the campaign; exact = no AI rewriting.
+      const recipientValues = Object.fromEntries(Object.entries(config.recipientValues).filter(([cid]) => chosen.some((c) => c.id === cid)));
+      const personalization = { ...config, exact: hasDetails, recipientValues };
+      setConfig(personalization);
+      await api.patch(`/api/campaigns/${id}`, { subjectTemplate: message.subject, bodyTemplate: message.body, templateId, instructions, personalization });
     }
     if (step === 2) await api.put(`/api/campaigns/${id}/workflow`, followUps.enabled || followUps.steps.length ? followUps : { enabled: false, stopOnReply: true, steps: [] });
     setStep(target);
@@ -324,7 +342,8 @@ export function CampaignWizard() {
             <Composer value={message} onChange={setMessage} customFields={customFields} senderName={sender?.displayName || user?.name}
               sample={firstRecipient ? { first_name: firstRecipient.firstName, last_name: firstRecipient.lastName, company: firstRecipient.company, job_title: firstRecipient.jobTitle, industry: firstRecipient.industry, email: firstRecipient.email, custom_fields: firstRecipient.customFields } : null} />
           </div>
-          <div className="panel panel-pad stack">
+          {hasDetails && <DetailsForm fields={detailFields} config={config} onConfig={setConfig} recipients={chosen} />}
+          {!hasDetails && <div className="panel panel-pad stack">
             <QuickStyle config={config} onConfig={setConfig} />
             {campaignId && (
               <details className="more-options">
@@ -332,7 +351,7 @@ export function CampaignWizard() {
                 <PersonalizationForm campaignId={campaignId} instructions={instructions} onInstructions={setInstructions} config={config} onConfig={setConfig} customFields={customFields} />
               </details>
             )}
-          </div>
+          </div>}
         </div>
       )}
 
@@ -347,12 +366,13 @@ export function CampaignWizard() {
             <dl className="kv">
               <dt>Campaign</dt><dd>{name || "Untitled campaign"}</dd>
               <dt>Recipients</dt><dd>{selected.size - excluded.length}</dd>
-              <dt>Subject</dt><dd>{message.subject}</dd>
-              <dt>Style</dt><dd>{config.mode === "basic" ? "Basic (merge fields only)" : `${config.tone}, up to ${config.maxWords} words`}</dd>
+              <dt>Subject</dt><dd>{renderTemplate(message.subject, config.fixedValues).output}</dd>
+              <dt>Style</dt><dd>{config.exact ? "Sent exactly as written (no AI changes)" : config.mode === "basic" ? "Basic (merge fields only)" : `${config.tone}, up to ${config.maxWords} words`}</dd>
               <dt>Follow-ups</dt><dd>{followUps.enabled && followUps.steps.length ? `${followUps.steps.length} step(s), ${followUps.stopOnReply ? "stop on reply" : "do not stop on reply"}` : "None"}</dd>
               <dt>Drafts to generate</dt><dd>{(selected.size - excluded.length) * (1 + (followUps.enabled ? followUps.steps.length : 0))}</dd>
             </dl>
           </div>
+          {hasDetails && <DetailsCheck fields={detailFields} config={config} recipients={chosen} approved={detailsApproved} onApproved={setDetailsApproved} />}
           <div className="panel panel-pad">
             <SelectField label="Send from" value={senderId} onChange={(e) => setSenderId(e.target.value)} hint={<>Manage accounts in <Link to="/app/senders">Sender accounts</Link>.</>}>
               {senders.map((s) => <option key={s.id} value={s.id}>{s.displayName ? `${s.displayName} <${s.email}>` : s.email} — {s.providerLabel}</option>)}
@@ -368,7 +388,7 @@ export function CampaignWizard() {
         {step > 0 && <Button icon={<LuChevronLeft />} onClick={() => setStep(step - 1)} disabled={busy}>Back</Button>}
         <span style={{ flex: 1 }} />
         {step < 3 && <Button variant="primary" loading={busy} onClick={() => saveStep(step + 1)}>Save and continue <LuArrowRight aria-hidden /></Button>}
-        {step === 3 && <Button variant="primary" icon={<LuSparkles />} loading={busy} disabled={!senderId} onClick={generate}>Generate drafts for review</Button>}
+        {step === 3 && <Button variant="primary" icon={<LuSparkles />} loading={busy} disabled={!senderId || (hasDetails && !detailsApproved)} onClick={generate}>Generate drafts for review</Button>}
         {ai?.simulated && step === 3 && <SimulatedBadge />}
       </div>
     </>

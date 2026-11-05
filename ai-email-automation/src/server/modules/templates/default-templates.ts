@@ -14,6 +14,74 @@ export interface DefaultTemplate {
 }
 
 export const DEFAULT_TEMPLATES: DefaultTemplate[] = [
+  // Sent exactly as written (no AI rewriting): it states terms and amounts.
+  // {{brand}}, {{deliverables}} and {{product}} are entered once in the campaign wizard;
+  // {{commercial}} is entered for each influencer (see shared/merge-fields.ts → CAMPAIGN_FIELDS).
+  {
+    id: "sys-influencer-onboarding",
+    name: "Influencer onboarding confirmation",
+    category: "Influencer marketing",
+    description: "Confirms an influencer's onboarding with deliverables, commercial, payment and delay terms.",
+    subject: "Onboarding confirmation: {{brand}} campaign with FameBit Media",
+    body: `Hi {{first_name|there}},
+
+We're excited to have you onboarded for our campaign with {{brand}}, managed by FameBit Media.
+
+Below are the final details.
+
+Deliverables: {{deliverables}}
+Product: {{product}}
+
+Commercial: {{commercial}} INR
+
+Payment Terms: 100% within 30 days after posting and upon completion of all the deliverables.
+
+Product reimbursement will be done upon receiving the invoice after completing the deliverables (if applicable).
+
+Commitment & Cancellation Policy
+Once you confirm participation, you are expected to fulfil all deliverables.
+If you choose to back out after confirmation without a valid reason, a penalty will be applicable, and future collaborations may be impacted.
+
+Delay Clauses (applicable to the first and re-edited video drafts, as agreed):
+- A delay of 5 days after the agreed go-live date will result in a 20% deduction from the locking amount.
+- A delay of 10 days after the agreed go-live date will result in a 40% deduction from the locking amount.
+- A delay of 15 days after the agreed go-live date will result in a 50% deduction from the locking amount, and we reserve the right to discontinue the collaboration.
+
+Campaign Guidelines & Terms
+• All Reels, Captions & Stories must be submitted for approval before posting.
+• All approvals will be given directly by FameBit Media.
+• FameBit Media's decision on approvals is final.
+• If content does not meet the expected quality or brand guidelines, 1 reshoot or 2 re-edits will be required.
+
+Rights
+• Final, approved content must be submitted in HD format / G Drive.
+
+Payment
+• 1–2% TDS will be deducted for transactions based on the given PAN.
+
+Penalty / Deductions
+If deliverables are not completed as per the agreement, FameBit Media / Brand will not be liable to process pending payments.
+
+Confidentiality
+• This collaboration is strictly confidential. No project-related details may be shared outside the parties directly involved.
+
+Invoice to be raised to:
+Company Name: FameBit Private Limited
+PAN No.: AAGCF7717E
+GST No.: 20AAGCF7717E1ZZ
+Address: Pundag, Jharkhand 834004
+Contact No.: 7607500973
+Email Id: accounts@famebitmedia.com
+
+Kindly acknowledge this email to confirm the association.
+If we do not receive acknowledgement within 2 working days, the terms will be considered accepted.
+
+Looking forward to a great collaboration!
+
+Best,
+{{sender_name}}
+FameBit Pvt. Ltd.`,
+  },
   {
     id: "sys-sales-intro",
     name: "Value-first sales outreach",
